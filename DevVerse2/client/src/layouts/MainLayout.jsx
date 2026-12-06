@@ -22,12 +22,14 @@ import ToastContainer from '../components/common/ToastContainer';
 const BASE_NAV_ITEMS = [
   { id: 'home', label: 'Home', to: '/', end: true },
   { id: 'explore', label: 'Explore', to: '/explore' },
-  { id: 'communities', label: 'Communities', to: '/communities' },
   { id: 'hackathons', label: 'Hackathons', to: '/hackathons' },
   { id: 'squads', label: 'Squads', to: '/squads' },
+  { id: 'communities', label: 'Communities', to: '/communities' },
+  { id: 'codex', label: 'Codex', to: '/codex' },
   { id: 'leaderboard', label: 'Leaderboard', to: '/leaderboard' },
   { id: 'studio', label: 'Studio', to: '/studio' },
-  { id: 'portfolio', label: 'Portfolio Builder', to: '/portfolio' },
+  { id: 'portfolio', label: 'Portfolio', to: '/portfolio' },
+  { id: 'submit', label: 'Submit', to: '/submit-project' },
 ];
 
 export default function MainLayout({ children }) {
@@ -50,9 +52,7 @@ export default function MainLayout({ children }) {
   const isMac =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
 
-  const visibleNavItems = isAuthenticated
-    ? [...BASE_NAV_ITEMS, { id: 'codex', label: 'Codex', to: '/codex' }]
-    : BASE_NAV_ITEMS;
+  const visibleNavItems = BASE_NAV_ITEMS;
 
   const codexUnlocked = isCodexUnlocked(user?.points, user?.role);
   const avatarVisual = getInitialGradient(user?.name || user?.username || 'D');

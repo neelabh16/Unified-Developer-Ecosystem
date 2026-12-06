@@ -16,17 +16,20 @@ import { useTheme } from '../../hooks/useTheme';
 export function KineticText({ text, className = '', delay = 0, as: Tag = 'span' }) {
   const { motion: motionPref } = useTheme();
   const words = String(text || '').split(' ');
+  const hasGrad = className.includes('grad-text');
+  const outerClass = hasGrad ? className.replace(/\bgrad-text\b/g, '').trim() : className;
+  const innerClass = hasGrad ? 'inline-block grad-text' : 'inline-block';
 
   if (motionPref === 'off') {
     return <Tag className={className}>{text}</Tag>;
   }
 
   return (
-    <Tag className={`inline-flex flex-wrap gap-x-[0.26em] ${className}`.trim()}>
+    <Tag className={`inline-flex flex-wrap gap-x-[0.26em] ${outerClass}`.trim()}>
       {words.map((word, idx) => (
         <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom">
           <motion.span
-            className="inline-block"
+            className={innerClass}
             initial={{ y: '115%', opacity: 0, rotate: 2.5 }}
             animate={{ y: '0%', opacity: 1, rotate: 0 }}
             transition={{

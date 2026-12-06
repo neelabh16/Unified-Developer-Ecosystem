@@ -24,6 +24,7 @@ import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { useToast } from '../hooks/useToast';
+import { useTheme } from '../hooks/useTheme';
 
 const NODE_CATALOG = {
   client: {
@@ -129,7 +130,7 @@ const PRESETS = [
       { id: 'n3', type: 'gateway', label: 'Express Gateway', x: 450, y: 170, replicas: 2, cachePct: 0, down: false },
       { id: 'n4', type: 'auth', label: 'JWT + OAuth 2.0', x: 645, y: 75, replicas: 2, cachePct: 20, down: false },
       { id: 'n5', type: 'cache', label: 'Redis Cache', x: 645, y: 265, replicas: 1, cachePct: 75, down: false },
-      { id: 'n6', type: 'db', label: 'MongoDB Atlas', x: 840, y: 170, replicas: 2, cachePct: 0, down: false },
+      { id: 'n6', type: 'db', label: 'MongoDB Atlas', x: 800, y: 170, replicas: 2, cachePct: 0, down: false },
     ],
     edges: [
       { id: 'e1', from: 'n1', to: 'n2' },
@@ -171,7 +172,7 @@ const PRESETS = [
       { id: 'n3', type: 'ws', label: 'WS Pub/Sub Hub', x: 470, y: 80, replicas: 2, cachePct: 0, down: false },
       { id: 'n4', type: 'api', label: 'Submission API', x: 470, y: 260, replicas: 2, cachePct: 0, down: false },
       { id: 'n5', type: 'queue', label: 'Judge Queue', x: 670, y: 260, replicas: 2, cachePct: 0, down: false },
-      { id: 'n6', type: 'db', label: 'MongoDB Cluster', x: 850, y: 170, replicas: 2, cachePct: 0, down: false },
+      { id: 'n6', type: 'db', label: 'MongoDB Cluster', x: 800, y: 170, replicas: 2, cachePct: 0, down: false },
     ],
     edges: [
       { id: 'e1', from: 'n1', to: 'n2' },
@@ -223,6 +224,8 @@ function evalCubicBezier(p, t) {
 
 export default function StudioPage() {
   const { showToast } = useToast();
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const svgRef = useRef(null);
 
   const [presetId, setPresetId] = useState(PRESETS[0].id);
@@ -501,8 +504,8 @@ export default function StudioPage() {
             Live System <span className="grad-text">Topology &amp; Chaos Lab</span>
           </h1>
           <p className="lede">
-            Drag nodes, wire data pipelines, crank RPS from 1x to 50x, and inject chaos failures to
-            stress-test your stack before shipping.
+            An interactive system-design simulator: visually test how your backend, cache, and
+            database hold up under real traffic spikes or server outages before you deploy.
           </p>
         </div>
 
@@ -515,6 +518,34 @@ export default function StudioPage() {
             Ship Project
           </Link>
         </div>
+      </div>
+
+      {/* Plain-English 3-Step Guide */}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <GlassCard className="p-4">
+          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+            01 · Pick or Build Stack
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Choose a stack preset below or drag, add, and connect your own API, cache, and DB nodes.
+          </p>
+        </GlassCard>
+        <GlassCard className="p-4">
+          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cyan)]">
+            02 · Stress-Test Traffic
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Slide <strong>Traffic Load (RPS)</strong> up or click <strong>Simulate Outage</strong> on a node to watch live packets react.
+          </p>
+        </GlassCard>
+        <GlassCard className="p-4">
+          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--amber)]">
+            03 · Auto-Fix &amp; Export
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Use <strong>Bottleneck Radar</strong> to add replicas or caching until you hit <strong>Grade S</strong>, then copy the spec.
+          </p>
+        </GlassCard>
       </div>
 
       {/* Preset switcher + Traffic Load slider */}
@@ -627,7 +658,7 @@ export default function StudioPage() {
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                {connectMode ? 'Click 2 Nodes…' : 'Wire Edge'}
+                {connectMode ? 'Click 2 Nodes…' : 'Connect Services'}
               </Button>
               <Button
                 type="button"
@@ -641,7 +672,7 @@ export default function StudioPage() {
             </div>
           </div>
 
-          <div className="relative overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg)]/80">
+          <div className="relative overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
             <svg
               ref={svgRef}
               viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
@@ -652,7 +683,12 @@ export default function StudioPage() {
             >
               <defs>
                 <pattern id="studio-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <circle cx="1.5" cy="1.5" r="1" fill="rgba(255,255,255,0.08)" />
+                  <circle
+                    cx="1.5"
+                    cy="1.5"
+                    r="1"
+                    fill={isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.09)'}
+                  />
                 </pattern>
               </defs>
               <rect width={CANVAS_W} height={CANVAS_H} fill="url(#studio-grid)" />
@@ -710,14 +746,16 @@ export default function StudioPage() {
                 const isSelected = selectedId === node.id;
                 const isConnectSrc = connectFrom === node.id;
                 const borderCol = node.down
-                  ? '#ff6b5b'
+                  ? '#e11d48'
                   : metric?.status === 'critical'
-                    ? '#ff6b5b'
+                    ? '#e11d48'
                     : metric?.status === 'warm'
-                      ? '#ffb86b'
+                      ? '#d97706'
                       : isSelected || isConnectSrc
-                        ? '#7c6fff'
-                        : 'rgba(255,255,255,0.16)';
+                        ? '#5b4df5'
+                        : isLight
+                          ? 'rgba(15,23,42,0.18)'
+                          : 'rgba(255,255,255,0.18)';
 
                 return (
                   <g
@@ -730,7 +768,15 @@ export default function StudioPage() {
                       width="136"
                       height="60"
                       rx="14"
-                      fill={node.down ? 'rgba(255,107,91,0.12)' : 'rgba(16,19,28,0.92)'}
+                      fill={
+                        node.down
+                          ? isLight
+                            ? 'rgba(225,29,72,0.10)'
+                            : 'rgba(255,107,91,0.14)'
+                          : isLight
+                            ? 'rgba(255,255,255,0.96)'
+                            : 'rgba(16,19,28,0.94)'
+                      }
                       stroke={borderCol}
                       strokeWidth={isSelected || isConnectSrc ? 2.2 : 1.2}
                     />
@@ -751,7 +797,7 @@ export default function StudioPage() {
                     <text
                       x="28"
                       y="24"
-                      fill="#f2f3f8"
+                      fill={isLight ? '#0f172a' : '#f2f3f8'}
                       fontSize="11.5"
                       fontWeight="600"
                       fontFamily="Inter, sans-serif"
@@ -761,7 +807,7 @@ export default function StudioPage() {
                     <text
                       x="14"
                       y="44"
-                      fill="#9aa0b4"
+                      fill={isLight ? '#475569' : '#9aa0b4'}
                       fontSize="10"
                       fontFamily="JetBrains Mono, monospace"
                     >
@@ -862,7 +908,7 @@ export default function StudioPage() {
                     onClick={() => updateNode(selectedNode.id, { down: !selectedNode.down })}
                   >
                     <Flame className="h-3.5 w-3.5" />
-                    {selectedNode.down ? 'Restore Node' : 'Inject Chaos'}
+                    {selectedNode.down ? 'Restore Service' : 'Simulate Outage'}
                   </Button>
                   <Button
                     type="button"
