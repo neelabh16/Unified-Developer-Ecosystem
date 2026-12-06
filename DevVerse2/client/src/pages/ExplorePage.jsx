@@ -42,8 +42,15 @@ export default function ExplorePage() {
 
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [category, setCategory] = useState(searchParams.get('cat') || 'All');
+  const [prevSearchParams, setPrevSearchParams] = useState(searchParams);
   const [difficulty, setDifficulty] = useState('All');
   const [sort, setSort] = useState('trending');
+
+  if (searchParams !== prevSearchParams) {
+    setPrevSearchParams(searchParams);
+    setSearch(searchParams.get('q') || '');
+    setCategory(searchParams.get('cat') || 'All');
+  }
 
   const debouncedSearch = useDebounce(search, 200);
 

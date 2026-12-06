@@ -26,6 +26,12 @@ function computeArchetype(user, repos, languages) {
 export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
   const [inputVal, setInputVal] = useState(defaultHandle);
   const [activeHandle, setActiveHandle] = useState(defaultHandle);
+  const [hasCustomSearch, setHasCustomSearch] = useState(false);
+
+  if (!hasCustomSearch && defaultHandle && activeHandle !== defaultHandle) {
+    setActiveHandle(defaultHandle);
+    setInputVal(defaultHandle);
+  }
 
   const userQuery = useQuery({
     queryKey: ['github', 'xray', 'user', activeHandle],
@@ -98,7 +104,10 @@ export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
   const handleAnalyze = (e) => {
     e.preventDefault();
     const clean = inputVal.trim().replace(/^@/, '');
-    if (clean) setActiveHandle(clean);
+    if (clean) {
+      setHasCustomSearch(true);
+      setActiveHandle(clean);
+    }
   };
 
   const isLoading = userQuery.isLoading || reposQuery.isLoading;

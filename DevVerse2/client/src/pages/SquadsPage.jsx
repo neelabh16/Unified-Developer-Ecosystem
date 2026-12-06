@@ -11,6 +11,7 @@ import Skeleton from '../components/common/Skeleton';
 import { squadsApi, messagesApi } from '../api/squads.api';
 import { hackathonsApi } from '../api/hackathons.api';
 import { useToast } from '../hooks/useToast';
+import { useDebounce } from '../hooks/useDebounce';
 import { AVATAR_FALLBACK_SVG, getAvatarUrl } from '../utils/avatar';
 import { invalidateGamification } from '../utils/gamification';
 import { squadSchema } from '../utils/validation';
@@ -20,6 +21,7 @@ export default function SquadsPage() {
   const { showToast } = useToast();
 
   const [activeChatHandle, setActiveChatHandle] = useState('');
+  const debouncedChatHandle = useDebounce(activeChatHandle, 300);
   const [chatText, setChatText] = useState('');
   const [inviteInputs, setInviteInputs] = useState({});
   const [selectedHackathon, setSelectedHackathon] = useState({});
@@ -40,9 +42,9 @@ export default function SquadsPage() {
   });
 
   const messagesQuery = useQuery({
-    queryKey: ['messages', activeChatHandle],
-    queryFn: () => messagesApi.get(activeChatHandle),
-    enabled: Boolean(activeChatHandle),
+    queryKey: ['messages', debouncedChatHandle],
+    queryFn: () => messagesApi.get(debouncedChatHandle),
+    enabled: Boolean(debouncedChatHandle),
   });
 
   const {
@@ -200,7 +202,7 @@ export default function SquadsPage() {
                   className="rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                 >
                   <span className="mono font-semibold text-[var(--accent)]">
-                    @{m.sender?.username || m.from || 'you'}:{' '}
+                    @{m.sender?.username || m.senderHandle || m.from || 'you'}:{' '}
                   </span>
                   <span className="text-[var(--text-primary)]">{m.text}</span>
                 </div>
@@ -214,7 +216,7 @@ export default function SquadsPage() {
               if (!activeChatHandle || !chatText.trim()) return;
               sendMessageMutation.mutate();
             }}
-            className="flex gap-2"
+            className="flex flex-wrap gap-2"
           >
             <input
               type="text"
@@ -355,10 +357,19 @@ export default function SquadsPage() {
         <div className="grid grid-3">
           {matchesQuery.isLoading ? (
             <Skeleton variant="card" count={3} />
+          ) : matches.length === 0 ? (
+            <GlassCard className="col-span-full p-6 text-center text-sm text-[var(--text-secondary)]">
+              Add skills to your profile to unlock compatible squad teammate recommendations.
+            </GlassCard>
           ) : (
             matches.slice(0, 6).map((m, idx) => {
-              const dev = m.user || m;
+              const dev = m.developer || m.user || m;
+              const matchScore = m.matchPct ?? m.score;
               const handle = dev.username || dev.handle || 'builder';
+              const skillList =
+                Array.isArray(dev.skills) && dev.skills.length > 0
+                  ? dev.skills
+                  : [...(m.sharedSkills || []), ...(m.complementarySkills || [])];
               return (
                 <GlassCard key={handle + idx} className="p-5">
                   <div className="mb-3 flex items-center gap-3">
@@ -379,12 +390,12 @@ export default function SquadsPage() {
                       </Link>
                       <div className="mono text-xs text-[var(--text-tertiary)]">@{handle}</div>
                     </div>
-                    {typeof m.score === 'number' && (
-                      <Badge variant="accent">{m.score}% match</Badge>
+                    {typeof matchScore === 'number' && (
+                      <Badge variant="accent">{matchScore}% match</Badge>
                     )}
                   </div>
                   <div className="mb-4 flex flex-wrap gap-1.5">
-                    {(dev.skills || []).slice(0, 4).map((s) => (
+                    {skillList.slice(0, 4).map((s) => (
                       <Badge key={s}>{s}</Badge>
                     ))}
                   </div>

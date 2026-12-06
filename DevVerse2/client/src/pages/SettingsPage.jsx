@@ -1,6 +1,8 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, LogOut, Moon, Palette, Sparkles, Sun } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut, Moon, Palette, Sparkles, Sun } from 'lucide-react';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
 import { authApi } from '../api/auth.api';
@@ -14,12 +16,15 @@ const ACCENT_PRESETS = [
   { id: 'cyan', label: 'Cyan', color: '#4fe3c1' },
   { id: 'coral', label: 'Coral', color: '#ff6b5b' },
   { id: 'amber', label: 'Amber', color: '#ffb86b' },
+  { id: 'legend', label: 'Legend', color: '#f0c419' },
 ];
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const { theme, setTheme, accent, setAccent, motion, setMotion } = useTheme();
   const { showToast } = useToast();
+  const [showPasswords, setShowPasswords] = useState(false);
 
   const {
     register,
@@ -145,7 +150,16 @@ export default function SettingsPage() {
                 <KeyRound className="h-5 w-5 text-[var(--cyan)]" aria-hidden="true" />
                 <h2 className="text-xl font-bold">Account &amp; Password</h2>
               </div>
-              <Button type="button" variant="danger" size="sm" onClick={logout}>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={async () => {
+                  await logout();
+                  showToast('Signed out of DevVerse', 'info');
+                  navigate('/');
+                }}
+              >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign Out
               </Button>
@@ -157,11 +171,21 @@ export default function SettingsPage() {
             </div>
 
             <form onSubmit={handleSubmit(onChangePassword)} className="max-w-md" noValidate>
+              <div className="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {showPasswords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {showPasswords ? 'Hide passwords' : 'Show passwords'}
+                </button>
+              </div>
               <div className="field">
                 <label htmlFor="set-cur-pw">Current Password</label>
                 <input
                   id="set-cur-pw"
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   className={errors.currentPassword ? 'field-error' : ''}
                   {...register('currentPassword')}
                 />
@@ -174,7 +198,7 @@ export default function SettingsPage() {
                 <label htmlFor="set-new-pw">New Password</label>
                 <input
                   id="set-new-pw"
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   className={errors.newPassword ? 'field-error' : ''}
                   {...register('newPassword')}
                 />
@@ -187,7 +211,7 @@ export default function SettingsPage() {
                 <label htmlFor="set-confirm-pw">Confirm New Password</label>
                 <input
                   id="set-confirm-pw"
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   className={errors.confirmPassword ? 'field-error' : ''}
                   {...register('confirmPassword')}
                 />

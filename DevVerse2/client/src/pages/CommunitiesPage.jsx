@@ -76,7 +76,8 @@ export default function CommunitiesPage() {
             {communities.map((c, idx) => {
               const id = c.legacyId || c.slug || c._id || c.id;
               const grad = TECH_GRADIENTS[(Number(c.gradient) || idx) % TECH_GRADIENTS.length];
-              const isMember = Boolean(c.isMember);
+              const joinedIds = data?.data?.joinedIds || [];
+              const isMember = Boolean(c.isMember) || joinedIds.includes(c._id);
               return (
                 <TiltCard key={id} className="h-full">
                   <GlassCard lift className="flex h-full flex-col overflow-hidden">

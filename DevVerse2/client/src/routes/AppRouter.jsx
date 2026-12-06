@@ -21,6 +21,7 @@ import {
   SettingsPage,
   SignupPage,
   SquadsPage,
+  StudioPage,
   SubmitProjectPage,
 } from './LazyRoutes';
 
@@ -146,6 +147,7 @@ export default function AppRouter() {
               }
             />
             <Route path="/profile/:username" element={<ProfilePage />} />
+            <Route path="/studio" element={<StudioPage />} />
             <Route path="/settings" element={<SettingsPage />} />
 
             {/* 404 fallback */}
@@ -156,6 +158,7 @@ export default function AppRouter() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/forgot-password" element={<Navigate to="/login?forgot=1" replace />} />
           </Route>
 
           {/* OAuth & Legacy HTML compatibility redirects */}

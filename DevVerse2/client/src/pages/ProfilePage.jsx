@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Camera, Crown, Heart, MapPin, Save, UserCheck, UserPlus } from 'lucide-react';
 import { GitHubIcon } from '../components/common/BrandIcons';
@@ -47,6 +47,7 @@ function matchesAuthor(project, profile) {
 
 export default function ProfilePage() {
   const { username } = useParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, isAuthenticated, refreshUser } = useAuth();
   const { showToast } = useToast();
@@ -175,9 +176,13 @@ export default function ProfilePage() {
   const updateUsernameMutation = useMutation({
     mutationFn: () => usersApi.updateUsername(newUsername.trim().toLowerCase()),
     onSuccess: async () => {
+      const nextHandle = newUsername.trim().toLowerCase();
       await refreshUser();
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       showToast('Legend handle updated!', 'success');
+      if (nextHandle) {
+        navigate(`/profile/${encodeURIComponent(nextHandle)}`, { replace: true });
+      }
     },
     onError: (err) => showToast(err.message || 'Could not update username', 'error'),
   });
@@ -601,7 +606,7 @@ export default function ProfilePage() {
                 <li key={ev._id || idx} className="flex items-center justify-between py-3 text-sm">
                   <span>{ev.reason || ev.description || ev.action}</span>
                   <div className="flex items-center gap-3">
-                    {(ev.amount || ev.points) && (
+                    {Boolean(ev.amount || ev.points) && (
                       <span className="mono font-semibold text-[var(--cyan)]">
                         +{ev.amount || ev.points} XP
                       </span>
@@ -710,18 +715,18 @@ export default function ProfilePage() {
                 type="text"
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
-                disabled={!isLegendUnlocked(points)}
+                disabled={!isLegendUnlocked(points) || Boolean(profile.usernameChangeUsed)}
               />
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={!isLegendUnlocked(points)}
+              disabled={!isLegendUnlocked(points) || Boolean(profile.usernameChangeUsed)}
               loading={updateUsernameMutation.isPending}
               onClick={() => updateUsernameMutation.mutate()}
             >
-              Update Handle
+              {profile.usernameChangeUsed ? 'Handle Already Claimed' : 'Update Handle'}
             </Button>
           </GlassCard>
         </div>

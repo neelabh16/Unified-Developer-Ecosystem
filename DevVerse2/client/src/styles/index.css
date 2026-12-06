@@ -386,6 +386,8 @@ html[data-theme='light'] .chip {
 
 .pill-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -715,7 +717,7 @@ html[data-theme='light'] .stat-strip {
 /* Footer */
 footer {
   border-top: 1px solid var(--border);
-  padding: 54px 0 30px;
+  padding: 54px 0 92px;
   margin-top: 60px;
 }
 .footer-grid {

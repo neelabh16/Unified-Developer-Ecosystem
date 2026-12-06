@@ -16,3 +16,4 @@ export const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 export const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 export const LoginPage = lazy(() => import('../pages/LoginPage'));
 export const SignupPage = lazy(() => import('../pages/SignupPage'));
+export const StudioPage = lazy(() => import('../pages/StudioPage'));

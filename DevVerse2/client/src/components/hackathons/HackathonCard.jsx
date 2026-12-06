@@ -7,7 +7,7 @@ import { useCountdown } from '../../hooks/useCountdown';
 
 export default function HackathonCard({ hackathon, index = 0 }) {
   const id = hackathon?.legacyId || hackathon?.slug || hackathon?.id || hackathon?._id;
-  const countdown = useCountdown(hackathon?.endTime || hackathon?.startDate);
+  const countdown = useCountdown(hackathon?.endTime || hackathon?.end || hackathon?.startDate);
 
   if (!hackathon) return null;
 
@@ -47,7 +47,7 @@ export default function HackathonCard({ hackathon, index = 0 }) {
       </Link>
 
       <p className="mb-4 line-clamp-2 flex-1 text-sm text-[var(--text-secondary)]">
-        {hackathon.tagline || hackathon.description || 'Build, ship, and compete with top builders.'}
+        {hackathon.tagline || hackathon.desc || hackathon.description || 'Build, ship, and compete with top builders.'}
       </p>
 
       {tags.length > 0 && (

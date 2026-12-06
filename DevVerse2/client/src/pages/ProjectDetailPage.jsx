@@ -450,11 +450,12 @@ export default function ProjectDetailPage() {
               <div className="space-y-4">
                 {Array.isArray(comments) && comments.length > 0 ? (
                   comments.map((c) => {
-                    const cAuthor = c.author?.username || c.author?.name || 'builder';
+                    const cAuthor =
+                      c.author?.username || c.authorHandle || c.author?.name || c.authorName || 'builder';
                     const canDelete =
                       isOwner ||
                       (user &&
-                        (String(c.author?._id || c.author) === String(user._id) ||
+                        (String(c.author?._id || c.author) === String(user._id || user.id) ||
                           user.role === 'admin'));
                     return (
                       <div

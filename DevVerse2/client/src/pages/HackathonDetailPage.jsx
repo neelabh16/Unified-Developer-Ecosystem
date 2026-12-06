@@ -36,7 +36,7 @@ export default function HackathonDetailPage() {
     hackathonQuery.data?.data?.isBookmarked ?? hackathon?.isBookmarked
   );
 
-  const countdown = useCountdown(hackathon?.endTime || hackathon?.startDate);
+  const countdown = useCountdown(hackathon?.endTime || hackathon?.end || hackathon?.startDate);
 
   const registerMutation = useMutation({
     mutationFn: () => hackathonsApi.toggleRegister(id),
@@ -87,7 +87,11 @@ export default function HackathonDetailPage() {
   }
 
   const grad = TECH_GRADIENTS[(Number(hackathon.gradient) || 0) % TECH_GRADIENTS.length];
-  const roster = hackathon.participants || hackathon.devverseParticipants || [];
+  const roster =
+    hackathonQuery.data?.data?.devverseParticipants ||
+    hackathon.participants ||
+    hackathon.devverseParticipants ||
+    [];
 
   return (
     <div className="wrap page-header" data-testid="page-hackathon-detail">
@@ -176,7 +180,7 @@ export default function HackathonDetailPage() {
           <GlassCard className="p-7">
             <span className="eyebrow">Brief &amp; Rules</span>
             <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-              {hackathon.description || hackathon.tagline}
+              {hackathon.longDesc || hackathon.description || hackathon.desc || hackathon.tagline}
             </p>
 
             {Array.isArray(hackathon.tracks) && hackathon.tracks.length > 0 && (

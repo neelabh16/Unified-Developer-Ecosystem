@@ -26,6 +26,7 @@ const BASE_NAV_ITEMS = [
   { id: 'hackathons', label: 'Hackathons', to: '/hackathons' },
   { id: 'squads', label: 'Squads', to: '/squads' },
   { id: 'leaderboard', label: 'Leaderboard', to: '/leaderboard' },
+  { id: 'studio', label: 'Studio', to: '/studio' },
   { id: 'portfolio', label: 'Portfolio Builder', to: '/portfolio' },
 ];
 

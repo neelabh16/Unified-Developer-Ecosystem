@@ -263,6 +263,16 @@ html[data-theme='light'] .dock {
   gap: 8px;
   flex-shrink: 0;
 }
+@media (max-width: 480px) {
+  .dock-actions {
+    gap: 5px;
+  }
+  .dock-actions .dock-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+}
 .dock-icon-btn {
   width: 38px;
   height: 38px;

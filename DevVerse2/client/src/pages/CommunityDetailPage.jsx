@@ -183,11 +183,11 @@ export default function CommunityDetailPage() {
           ) : (
             discussions.map((d) => {
               const dId = d._id || d.id;
-              const authorHandle = d.author?.username || d.author?.name || 'builder';
+              const authorHandle = d.author?.username || d.authorHandle || d.author?.name || 'builder';
               const isAuthor =
                 Boolean(user) &&
                 (user.role === 'admin' ||
-                  String(d.author?._id || d.author) === String(user._id));
+                  String(d.author?._id || d.author) === String(user._id || user.id));
               return (
                 <GlassCard key={dId} className="p-6">
                   <div className="mb-2 flex items-start justify-between gap-3">
@@ -218,7 +218,7 @@ export default function CommunityDetailPage() {
                       {d.replies.map((r, rIdx) => (
                         <div key={r._id || rIdx} className="text-xs">
                           <span className="mono font-semibold text-[var(--accent)]">
-                            @{r.author?.username || 'builder'}:{' '}
+                            @{r.author?.username || r.authorHandle || 'builder'}:{' '}
                           </span>
                           <span className="text-[var(--text-primary)]">{r.text}</span>
                         </div>

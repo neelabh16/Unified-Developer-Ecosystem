@@ -85,10 +85,14 @@ export default function PortfolioPage() {
     onError: (err) => showToast(err.message || 'Failed to save portfolio', 'error'),
   });
 
-  const handleCopyShareUrl = () => {
+  const handleCopyShareUrl = async () => {
     const shareUrl = `${window.location.origin}/portfolio/${encodeURIComponent(targetHandle || '')}`;
-    navigator.clipboard?.writeText(shareUrl);
-    showToast('Public portfolio link copied', 'success');
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+      showToast('Public portfolio link copied', 'success');
+    } catch {
+      showToast('Could not copy link automatically', 'error');
+    }
   };
 
   if (portfolioQuery.isLoading) {
@@ -361,7 +365,13 @@ export default function PortfolioPage() {
           <div className="p-7">
             <div className="-mt-14 mb-4 flex items-end gap-4">
               <img
-                src={getAvatarUrl(user?.avatarUrl || targetHandle, 96)}
+                src={getAvatarUrl(
+                  (isOwnPortfolio ? user?.avatarUrl : fetched?.avatarUrl) ||
+                    fetched?.avatarUrl ||
+                    fetched?.avatarSeed ||
+                    targetHandle,
+                  96
+                )}
                 alt={formState.name || targetHandle}
                 onError={(e) => {
                   e.currentTarget.src = AVATAR_FALLBACK_SVG;

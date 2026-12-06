@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
 import { AtSign, Check, Eye, EyeOff, Lock, Mail, Rocket, ShieldCheck, Sparkles, User } from 'lucide-react';
@@ -62,7 +62,7 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setError,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -77,7 +77,7 @@ export default function SignupPage() {
     },
   });
 
-  const passwordVal = watch('password', '');
+  const passwordVal = useWatch({ control, name: 'password', defaultValue: '' });
   const { checks: pwChecks, score: pwScore } = evaluatePassword(passwordVal);
 
   useEffect(() => {
@@ -222,7 +222,7 @@ export default function SignupPage() {
 
           <div className="relative mb-5 flex items-center justify-center">
             <div className="h-px w-full bg-[var(--border)]" />
-            <span className="mono absolute bg-[var(--bg-elevated)] px-3 text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
+            <span className="mono absolute rounded bg-[var(--bg-panel)] px-3 text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
               or sign up with email
             </span>
           </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import PageHeaderStats from '../components/common/PageHeaderStats';
 import Skeleton from '../components/common/Skeleton';
@@ -18,6 +18,7 @@ function extractHackathons(res) {
 
 export default function HackathonsPage() {
   const [statusFilter, setStatusFilter] = useState('All');
+  const [nowTs] = useState(() => Date.now());
 
   const { data, isLoading } = useQuery({
     queryKey: ['hackathons'],
@@ -26,15 +27,24 @@ export default function HackathonsPage() {
 
   const hackathons = useMemo(() => extractHackathons(data), [data]);
 
+  const resolveStatus = useCallback(
+    (h) => {
+      if (h?.status) return h.status;
+      if (h?.end && new Date(h.end).getTime() < nowTs) return 'Ended';
+      return 'Live';
+    },
+    [nowTs]
+  );
+
   const filtered = useMemo(() => {
     if (statusFilter === 'All') return hackathons;
     return hackathons.filter(
-      (h) => (h.status || 'Live').toLowerCase() === statusFilter.toLowerCase()
+      (h) => resolveStatus(h).toLowerCase() === statusFilter.toLowerCase()
     );
-  }, [hackathons, statusFilter]);
+  }, [hackathons, resolveStatus, statusFilter]);
 
   const liveCount = hackathons.filter(
-    (h) => (h.status || 'Live').toLowerCase() === 'live'
+    (h) => resolveStatus(h).toLowerCase() === 'live'
   ).length;
 
   return (

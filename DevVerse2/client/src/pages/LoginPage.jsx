@@ -46,12 +46,13 @@ export default function LoginPage() {
   const { isAuthenticated, login, refreshUser } = useAuth();
   const { showToast } = useToast();
 
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(() => searchParams.get('forgot') === '1');
   const [forgotStep, setForgotStep] = useState(1);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotCode, setForgotCode] = useState('');
   const [issuedCodeInfo, setIssuedCodeInfo] = useState(null);
   const [newResetPassword, setNewResetPassword] = useState('');
+  const [showResetPw, setShowResetPw] = useState(false);
   const [forgotError, setForgotError] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
 
@@ -244,7 +245,7 @@ export default function LoginPage() {
 
           <div className="relative mb-6 flex items-center justify-center">
             <div className="h-px w-full bg-[var(--border)]" />
-            <span className="mono absolute bg-[var(--bg-elevated)] px-3 text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
+            <span className="mono absolute rounded bg-[var(--bg-panel)] px-3 text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
               or with credentials
             </span>
           </div>
@@ -410,6 +411,10 @@ export default function LoginPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               setForgotError('');
+              if (!forgotCode.trim()) {
+                setForgotError('Enter the 8-character reset code.');
+                return;
+              }
               const parsed = strongPasswordSchema.safeParse(newResetPassword);
               if (!parsed.success) {
                 setForgotError(parsed.error.errors[0]?.message || 'Use a stronger password.');
@@ -454,13 +459,24 @@ export default function LoginPage() {
             </div>
             <div className="field">
               <label htmlFor="forgot-new-pw">New Password</label>
-              <input
-                id="forgot-new-pw"
-                type="password"
-                value={newResetPassword}
-                onChange={(e) => setNewResetPassword(e.target.value)}
-                placeholder="Min 7 chars, 1 upper, 1 num, 1 symbol"
-              />
+              <div className="flex items-center gap-2 rounded-[11px] border border-[var(--border)] bg-[var(--surface)] pr-2 focus-within:border-[var(--accent)]">
+                <input
+                  id="forgot-new-pw"
+                  type={showResetPw ? 'text' : 'password'}
+                  value={newResetPassword}
+                  onChange={(e) => setNewResetPassword(e.target.value)}
+                  placeholder="Min 7 chars, 1 upper, 1 num, 1 symbol"
+                  className="flex-1 border-0 bg-transparent focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowResetPw((v) => !v)}
+                  aria-label={showResetPw ? 'Hide password' : 'Show password'}
+                  className="rounded-lg p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                >
+                  {showResetPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             <div className="flex gap-2">
               <Button
