@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Eye, Heart, Images, Sparkles } from 'lucide-react';
+import { Bookmark, Eye, Heart, Images } from 'lucide-react';
 import Badge from '../common/Badge';
 import { TiltCard } from '../common/MotionPrimitives';
 import { projectsApi } from '../../api/projects.api';
@@ -125,13 +125,8 @@ export default function ProjectCard({ project, index = 0 }) {
     Array.isArray(project.images) && project.images.length > 0
       ? resolveUploadUrl(project.images[0])
       : null;
-  const artFallback = resolveProjectArt(project);
+  const coverSrc = firstImage || resolveProjectArt(project);
   const photoCount = Array.isArray(project.images) ? project.images.length : 0;
-  const slugLabel = String(title)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 22);
 
   return (
     <TiltCard className="h-full">
@@ -142,94 +137,31 @@ export default function ProjectCard({ project, index = 0 }) {
         className="glass card-lift group flex h-full flex-col overflow-hidden"
       >
         <Link to={`/projects/${encodeURIComponent(projectId)}`} className="block overflow-hidden">
-          {firstImage ? (
-            <div className="relative h-48 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-elevated)]">
-              <img
-                src={firstImage}
-                alt={title}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg)]/85 via-transparent to-black/15" />
-              <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                <span className="chip backdrop-blur-md">{category}</span>
-                <span
-                  className={`chip border backdrop-blur-md ${
-                    DIFFICULTY_COLORS[difficulty] || DIFFICULTY_COLORS.Intermediate
-                  }`}
-                >
-                  {difficulty}
-                </span>
-              </div>
-              {photoCount > 1 && (
-                <span className="mono absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
-                  <Images className="h-3 w-3" aria-hidden="true" />
-                  {photoCount}
-                </span>
-              )}
+          <div className="relative h-48 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-elevated)]">
+            <img
+              src={coverSrc}
+              alt={title}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg-panel)]/70 via-transparent to-black/10" />
+            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+              <span className="chip backdrop-blur-md">{category}</span>
+              <span
+                className={`chip border backdrop-blur-md ${
+                  DIFFICULTY_COLORS[difficulty] || DIFFICULTY_COLORS.Intermediate
+                }`}
+              >
+                {difficulty}
+              </span>
             </div>
-          ) : (
-            <div className="relative h-48 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-elevated)] p-3.5">
-              {/* Atmospheric diffused artwork + blueprint grid */}
-              <img
-                src={artFallback}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-[2px] transition-all duration-500 group-hover:scale-105 group-hover:opacity-30 group-hover:blur-0"
-              />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(var(--grid-dot) 1px, transparent 1px), radial-gradient(circle at 82% 22%, var(--accent-soft), transparent 58%)',
-                  backgroundSize: '18px 18px, 100% 100%',
-                }}
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg-panel)]/90 via-transparent to-transparent" />
-
-              {/* Top floating category/difficulty chips */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="chip backdrop-blur-md">{category}</span>
-                  <span
-                    className={`chip border backdrop-blur-md ${
-                      DIFFICULTY_COLORS[difficulty] || DIFFICULTY_COLORS.Intermediate
-                    }`}
-                  >
-                    {difficulty}
-                  </span>
-                </div>
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] backdrop-blur-md">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </div>
-
-              {/* Frosted Mini-IDE / Blueprint Window */}
-              <div className="relative z-10 mt-4 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3 shadow-sm backdrop-blur-xl transition-transform duration-300 group-hover:-translate-y-0.5">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--coral)]/80" />
-                    <span className="h-2 w-2 rounded-full bg-[var(--amber)]/80" />
-                    <span className="h-2 w-2 rounded-full bg-[var(--cyan)]/80" />
-                  </div>
-                  <span className="mono text-[10px] text-[var(--text-tertiary)]">
-                    @{authorHandle}/{slugLabel || 'build'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="mono truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                    {'// '}
-                    {tags.length > 0 ? tags.join(' · ') : `${category} · ${difficulty}`}
-                  </div>
-                  <span className="mono inline-flex shrink-0 items-center gap-1 text-[10px] text-[var(--cyan)]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--cyan)]" />
-                    LIVE
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
+            {photoCount > 1 && (
+              <span className="mono absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
+                <Images className="h-3 w-3" aria-hidden="true" />
+                {photoCount}
+              </span>
+            )}
+          </div>
         </Link>
 
         <div className="flex flex-1 flex-col p-5">
