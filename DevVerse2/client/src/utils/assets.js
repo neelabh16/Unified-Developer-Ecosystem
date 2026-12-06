@@ -74,16 +74,16 @@ export function pickProjectArtKey(project) {
     if (PROJECT_ART_MAP[clean]) return clean;
   }
 
+  const text = `${project.title || ''} ${project.desc || ''}`;
+  if (MEDICAL_RE.test(text)) {
+    return 'project-16.png';
+  }
+
   const rawArt = typeof project.art === 'string'
     ? normalizeArtKey(project.art)
     : '';
   if (rawArt && PROJECT_ART_MAP[rawArt]) {
     return rawArt;
-  }
-
-  const text = `${project.title || ''} ${project.desc || ''}`;
-  if (MEDICAL_RE.test(text)) {
-    return 'project-16.png';
   }
 
   const seed = String(project.id || project._id || project.legacyId || project.title || '0');
