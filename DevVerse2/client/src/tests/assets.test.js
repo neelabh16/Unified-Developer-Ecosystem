@@ -16,8 +16,8 @@ describe('Assets migration & resolver', () => {
     expect(heroRobotLight).toBeTruthy();
     expect(robotCoding).toBeTruthy();
     expect(robotPodium).toBeTruthy();
-    expect(Object.keys(PROJECT_ART_MAP)).toHaveLength(16);
-    for (let i = 1; i <= 16; i += 1) {
+    expect(Object.keys(PROJECT_ART_MAP)).toHaveLength(18);
+    for (let i = 1; i <= 18; i += 1) {
       expect(PROJECT_ART_MAP[`project-${i}.png`]).toBeTruthy();
     }
     expect(DV_TECH_GRADIENTS).toHaveLength(5);

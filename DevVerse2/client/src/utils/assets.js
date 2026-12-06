@@ -19,6 +19,8 @@ import project13 from '../assets/img/project-cards/project-13.png';
 import project14 from '../assets/img/project-cards/project-14.png';
 import project15 from '../assets/img/project-cards/project-15.png';
 import project16 from '../assets/img/project-cards/project-16.png';
+import project17 from '../assets/img/project-cards/project-17.png';
+import project18 from '../assets/img/project-cards/project-18.png';
 
 export { heroRobotDark, heroRobotLight, robotCoding, robotPodium };
 
@@ -39,6 +41,8 @@ export const PROJECT_ART_MAP = {
   'project-14.png': project14,
   'project-15.png': project15,
   'project-16.png': project16,
+  'project-17.png': project17,
+  'project-18.png': project18,
 };
 
 export const DV_TECH_GRADIENTS = [
@@ -58,7 +62,11 @@ const FALLBACK_ART_KEYS = [
 ];
 
 const MEDICAL_RE =
-  /\b(health|medical|medicine|doctor|clinic|clinician|patient|hospital|pharmacy|nurse|therapy|diagnosis)\b/i;
+  /\b(health|healthcare|medical|medicine|doctor|clinic|clinician|patient|hospital|pharmacy|nurse|therapy|diagnosis)\b/i;
+const FOOD_RE =
+  /\b(food|restaurant|ordering|menu|delivery|kitchen|dining|meal|recipe)\b/i;
+const ONBOARDING_RE =
+  /\b(onboarding|employee|hr|document intake|id issuance)\b/i;
 
 function normalizeArtKey(val) {
   return String(val)
@@ -77,6 +85,12 @@ export function pickProjectArtKey(project) {
   const text = `${project.title || ''} ${project.desc || ''}`;
   if (MEDICAL_RE.test(text)) {
     return 'project-16.png';
+  }
+  if (FOOD_RE.test(text)) {
+    return 'project-17.png';
+  }
+  if (ONBOARDING_RE.test(text)) {
+    return 'project-18.png';
   }
 
   const rawArt = typeof project.art === 'string'
