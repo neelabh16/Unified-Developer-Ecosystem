@@ -12,11 +12,11 @@ import { useToast } from '../hooks/useToast';
 import { changePasswordSchema } from '../utils/validation';
 
 const ACCENT_PRESETS = [
-  { id: 'violet', label: 'Violet', color: '#7c6fff' },
-  { id: 'cyan', label: 'Cyan', color: '#4fe3c1' },
-  { id: 'coral', label: 'Coral', color: '#ff6b5b' },
-  { id: 'amber', label: 'Amber', color: '#ffb86b' },
-  { id: 'legend', label: 'Legend', color: '#f0c419' },
+  { id: 'violet', label: 'Violet', color: 'var(--violet)' },
+  { id: 'cyan', label: 'Cyan', color: 'var(--cyan)' },
+  { id: 'coral', label: 'Coral', color: 'var(--coral)' },
+  { id: 'amber', label: 'Amber', color: 'var(--amber)' },
+  { id: 'legend', label: 'Legend', color: 'var(--legend)' },
 ];
 
 export default function SettingsPage() {

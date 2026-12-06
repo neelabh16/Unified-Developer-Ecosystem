@@ -124,7 +124,7 @@ html[data-theme='light'] {
 }
 
 html[data-theme='light'][data-accent='legend'] {
-  --accent: #d48806;
-  --accent-soft: rgba(212, 136, 6, 0.16);
-  --aurora-1: #d48806;
+  --accent: var(--legend);
+  --accent-soft: rgba(202, 138, 4, 0.16);
+  --aurora-1: var(--legend);
 }

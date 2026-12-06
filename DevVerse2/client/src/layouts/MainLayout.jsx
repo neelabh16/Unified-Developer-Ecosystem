@@ -29,7 +29,6 @@ const BASE_NAV_ITEMS = [
   { id: 'leaderboard', label: 'Leaderboard', to: '/leaderboard' },
   { id: 'studio', label: 'Studio', to: '/studio' },
   { id: 'portfolio', label: 'Portfolio', to: '/portfolio' },
-  { id: 'submit', label: 'Submit', to: '/submit-project' },
 ];
 
 export default function MainLayout({ children }) {
