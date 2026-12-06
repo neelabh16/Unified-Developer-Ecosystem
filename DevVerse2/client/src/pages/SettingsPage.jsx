@@ -12,11 +12,11 @@ import { useToast } from '../hooks/useToast';
 import { changePasswordSchema } from '../utils/validation';
 
 const ACCENT_PRESETS = [
-  { id: 'violet', label: 'Violet', color: 'var(--violet)' },
-  { id: 'cyan', label: 'Cyan', color: 'var(--cyan)' },
-  { id: 'coral', label: 'Coral', color: 'var(--coral)' },
-  { id: 'amber', label: 'Amber', color: 'var(--amber)' },
-  { id: 'legend', label: 'Legend', color: 'var(--legend)' },
+  { id: 'violet', darkLabel: 'Violet', lightLabel: 'Cobalt', color: 'var(--violet)' },
+  { id: 'cyan', darkLabel: 'Cyan', lightLabel: 'Jade', color: 'var(--cyan)' },
+  { id: 'coral', darkLabel: 'Coral', lightLabel: 'Crimson', color: 'var(--coral)' },
+  { id: 'amber', darkLabel: 'Amber', lightLabel: 'Sienna', color: 'var(--amber)' },
+  { id: 'legend', darkLabel: 'Legend', lightLabel: 'Bronze', color: 'var(--legend)' },
 ];
 
 export default function SettingsPage() {
@@ -99,20 +99,24 @@ export default function SettingsPage() {
                 Accent Glow
               </div>
               <div className="flex flex-wrap gap-2">
-                {ACCENT_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-label={`Set accent to ${preset.label}`}
-                    onClick={() => setAccent(preset.id)}
-                    className={`h-9 w-9 rounded-xl border-2 transition-transform ${
-                      accent === preset.id
-                        ? 'scale-110 border-[var(--text-primary)]'
-                        : 'border-transparent opacity-75 hover:opacity-100'
-                    }`}
-                    style={{ background: preset.color }}
-                  />
-                ))}
+                {ACCENT_PRESETS.map((preset) => {
+                  const label = theme === 'light' ? preset.lightLabel : preset.darkLabel;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={label}
+                      aria-label={`Set accent to ${label}`}
+                      onClick={() => setAccent(preset.id)}
+                      className={`h-9 w-9 rounded-xl border-2 transition-transform ${
+                        accent === preset.id
+                          ? 'scale-110 border-[var(--text-primary)]'
+                          : 'border-transparent opacity-75 hover:opacity-100'
+                      }`}
+                      style={{ background: preset.color }}
+                    />
+                  );
+                })}
               </div>
             </div>
 

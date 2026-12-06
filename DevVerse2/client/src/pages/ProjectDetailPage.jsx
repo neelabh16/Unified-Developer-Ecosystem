@@ -11,9 +11,11 @@ import {
   Eye,
   GitFork,
   Heart,
+  ImagePlus,
   MessageSquare,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
@@ -36,7 +38,7 @@ import {
 } from '../utils/formatters';
 import { AVATAR_FALLBACK_SVG, getAvatarUrl, resolveUploadUrl } from '../utils/avatar';
 import { invalidateGamification } from '../utils/gamification';
-import { commentSchema } from '../utils/validation';
+import { commentSchema, validateImageFile } from '../utils/validation';
 
 function extractIdSet(res, key) {
   const payload = res?.data ?? res;
@@ -378,25 +380,153 @@ export default function ProjectDetailPage() {
 
           {/* Gallery */}
           <RevealSection>
-            <span className="eyebrow">Gallery</span>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="eyebrow mb-0">Gallery &amp; Screenshots</span>
+              {isOwner && (
+                <label className="btn btn-outline btn-sm cursor-pointer">
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Upload Photos</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    multiple
+                    className="sr-only"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = '';
+                      if (files.length === 0) return;
+                      for (const file of files) {
+                        const check = validateImageFile(file);
+                        if (!check.valid) {
+                          showToast(check.message, 'error');
+                          continue;
+                        }
+                        try {
+                          await projectsApi.uploadImage(id, file);
+                          showToast('Photo uploaded!', 'success');
+                        } catch (err) {
+                          showToast(err.message || 'Failed to upload photo', 'error');
+                        }
+                      }
+                      queryClient.invalidateQueries({ queryKey: ['project', id] });
+                      queryClient.invalidateQueries({ queryKey: ['projects'] });
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
             {images.length > 0 ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                {images.map((src, idx) => (
-                  <TiltCard key={src + idx}>
-                    <button
-                      type="button"
-                      onClick={() => setLightboxSrc(src)}
-                      className="glass block h-36 w-full overflow-hidden rounded-xl"
-                    >
-                      <img
-                        src={src}
-                        alt={`${project.title} screenshot ${idx + 1}`}
-                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                      />
-                    </button>
-                  </TiltCard>
-                ))}
+                {images.map((src, idx) => {
+                  const rawImg = project.images[idx];
+                  return (
+                    <TiltCard key={src + idx}>
+                      <div
+                        className={`glass group relative h-36 w-full overflow-hidden rounded-xl ${
+                          idx === 0 ? 'ring-2 ring-[var(--accent)]/60' : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setLightboxSrc(src)}
+                          className="block h-full w-full"
+                        >
+                          <img
+                            src={src}
+                            alt={`${project.title} screenshot ${idx + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </button>
+                        {isOwner && (
+                          <>
+                            {idx === 0 ? (
+                              <span className="mono absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--on-accent)] shadow">
+                                <Star className="h-2.5 w-2.5" fill="currentColor" /> Thumbnail
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const next = [
+                                    rawImg,
+                                    ...project.images.filter((_, i) => i !== idx),
+                                  ];
+                                  try {
+                                    await projectsApi.update(id, { images: next });
+                                    queryClient.invalidateQueries({ queryKey: ['project', id] });
+                                    queryClient.invalidateQueries({ queryKey: ['projects'] });
+                                    showToast('Project thumbnail updated!', 'success');
+                                  } catch (err) {
+                                    showToast(err.message || 'Could not update thumbnail', 'error');
+                                  }
+                                }}
+                                className="mono absolute bottom-2 left-2 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-[var(--accent)] hover:text-[var(--on-accent)]"
+                              >
+                                Set as Thumbnail
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Remove photo"
+                              onClick={async () => {
+                                const next = project.images.filter((_, i) => i !== idx);
+                                try {
+                                  await projectsApi.update(id, { images: next });
+                                  queryClient.invalidateQueries({ queryKey: ['project', id] });
+                                  queryClient.invalidateQueries({ queryKey: ['projects'] });
+                                  showToast('Photo removed', 'info');
+                                } catch (err) {
+                                  showToast(err.message || 'Could not remove photo', 'error');
+                                }
+                              }}
+                              className="absolute right-2 top-2 rounded-full bg-black/80 p-1 text-[var(--coral)] hover:bg-black"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </TiltCard>
+                  );
+                })}
               </div>
+            ) : isOwner ? (
+              <label className="glass flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--border-strong)] p-8 text-center transition-colors hover:border-[var(--accent)]">
+                <ImagePlus className="mb-2 h-7 w-7 text-[var(--accent)]" aria-hidden="true" />
+                <span className="text-sm font-semibold text-[var(--text-primary)]">
+                  No photos uploaded yet — click to add screenshots
+                </span>
+                <span className="mt-1 text-xs text-[var(--text-tertiary)]">
+                  Your first uploaded photo automatically becomes the project thumbnail across DevVerse.
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  multiple
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    e.target.value = '';
+                    if (files.length === 0) return;
+                    for (const file of files) {
+                      const check = validateImageFile(file);
+                      if (!check.valid) {
+                        showToast(check.message, 'error');
+                        continue;
+                      }
+                      try {
+                        await projectsApi.uploadImage(id, file);
+                        showToast('Photo uploaded & set as thumbnail!', 'success');
+                      } catch (err) {
+                        showToast(err.message || 'Failed to upload photo', 'error');
+                      }
+                    }
+                    queryClient.invalidateQueries({ queryKey: ['project', id] });
+                    queryClient.invalidateQueries({ queryKey: ['projects'] });
+                  }}
+                />
+              </label>
             ) : (
               <div className="grid grid-cols-3 gap-4">
                 {[0, 1, 2].map((i) => (

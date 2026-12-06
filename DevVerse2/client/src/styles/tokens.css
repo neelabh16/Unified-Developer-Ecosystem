@@ -108,15 +108,15 @@ html[data-theme='light'] {
   --subtle-overlay: rgba(15, 23, 42, 0.035);
   --on-accent: #ffffff;
 
-  --violet: #5b4df5;
-  --violet-soft: rgba(91, 77, 245, 0.12);
-  --cyan: #0d9488;
-  --cyan-soft: rgba(13, 148, 136, 0.13);
-  --coral: #e11d48;
-  --coral-soft: rgba(225, 29, 72, 0.12);
-  --amber: #d97706;
-  --amber-soft: rgba(217, 119, 6, 0.13);
-  --legend: #ca8a04;
+  --violet: #1d4ed8;
+  --violet-soft: rgba(29, 78, 216, 0.12);
+  --cyan: #047857;
+  --cyan-soft: rgba(4, 120, 87, 0.13);
+  --coral: #be123c;
+  --coral-soft: rgba(190, 18, 60, 0.12);
+  --amber: #c2410c;
+  --amber-soft: rgba(194, 65, 12, 0.13);
+  --legend: #a16207;
 
   --aurora-1: var(--violet);
   --aurora-2: var(--cyan);

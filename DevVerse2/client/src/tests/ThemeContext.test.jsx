@@ -80,7 +80,7 @@ describe('ThemeContext', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(document.documentElement.getAttribute('data-accent')).toBe('legend');
     expect(document.documentElement.getAttribute('data-motion')).toBe('off');
-    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#ca8a04');
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#a16207');
     expect(usersApi.updateProfile).not.toHaveBeenCalled();
   });
 

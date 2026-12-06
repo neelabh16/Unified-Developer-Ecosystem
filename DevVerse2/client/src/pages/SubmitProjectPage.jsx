@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ImagePlus, Rocket, X } from 'lucide-react';
+import { ImagePlus, Rocket, Star, X } from 'lucide-react';
 import { GitHubIcon } from '../components/common/BrandIcons';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
@@ -265,13 +265,33 @@ export default function SubmitProjectPage() {
                 {uploadedImages.map((url, idx) => (
                   <div
                     key={url + idx}
-                    className="relative h-24 overflow-hidden rounded-lg border border-[var(--border)]"
+                    className={`relative h-24 overflow-hidden rounded-lg border ${
+                      idx === 0 ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40' : 'border-[var(--border)]'
+                    }`}
                   >
                     <img
                       src={resolveUploadUrl(url)}
                       alt={`Upload ${idx + 1}`}
                       className="h-full w-full object-cover"
                     />
+                    {idx === 0 ? (
+                      <span className="mono absolute bottom-1 left-1 inline-flex items-center gap-1 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--on-accent)]">
+                        <Star className="h-2.5 w-2.5" fill="currentColor" /> Thumbnail
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setUploadedImages((prev) => [
+                            prev[idx],
+                            ...prev.filter((_, i) => i !== idx),
+                          ])
+                        }
+                        className="mono absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-[var(--accent)] hover:text-[var(--on-accent)]"
+                      >
+                        Set Thumbnail
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label="Remove image"
