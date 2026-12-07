@@ -194,10 +194,12 @@ export default function ProjectCard({ project, index = 0 }) {
             <div className="flex items-center gap-3 font-mono">
               <button
                 type="button"
-                onClick={() => likeMutation.mutate()}
+                onClick={() => isAuthenticated && likeMutation.mutate()}
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Sign in to like projects' : undefined}
                 aria-label={isLiked ? 'Unlike project' : 'Like project'}
                 aria-pressed={isLiked}
-                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-[var(--surface-hover)] ${
+                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50 ${
                   isLiked ? 'text-[var(--coral)]' : 'text-[var(--text-secondary)]'
                 }`}
               >
@@ -211,10 +213,12 @@ export default function ProjectCard({ project, index = 0 }) {
 
               <button
                 type="button"
-                onClick={() => bookmarkMutation.mutate()}
+                onClick={() => isAuthenticated && bookmarkMutation.mutate()}
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Sign in to bookmark projects' : undefined}
                 aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark project'}
                 aria-pressed={isBookmarked}
-                className={`inline-flex items-center rounded-md p-1 transition-colors hover:bg-[var(--surface-hover)] ${
+                className={`inline-flex items-center rounded-md p-1 transition-colors hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50 ${
                   isBookmarked ? 'text-[var(--cyan)]' : 'text-[var(--text-secondary)]'
                 }`}
               >

@@ -51,14 +51,19 @@ export default function MainLayout({ children }) {
   const isMac =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
 
-  const visibleNavItems = BASE_NAV_ITEMS;
+  const visibleNavItems = isAuthenticated
+    ? BASE_NAV_ITEMS
+    : BASE_NAV_ITEMS.filter(
+        (item) => !['squads', 'codex', 'leaderboard', 'studio', 'portfolio'].includes(item.id)
+      );
 
   const codexUnlocked = isCodexUnlocked(user?.points, user?.role);
   const avatarVisual = getInitialGradient(user?.name || user?.username || 'D');
 
   const toggleCmdk = useCallback(() => {
+    if (!isAuthenticated) return;
     setCmdkOpen((prev) => !prev);
-  }, []);
+  }, [isAuthenticated]);
 
   // Close avatar dropdown & mobile menu on outside click / Escape
   useEffect(() => {
@@ -68,7 +73,11 @@ export default function MainLayout({ children }) {
         setMobileOpenRoute(null);
         setTerminalOpen(false);
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        // Handled by CommandPalette when authenticated
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        if (!isAuthenticated) return;
         e.preventDefault();
         setTerminalOpen((prev) => !prev);
       }
@@ -84,7 +93,7 @@ export default function MainLayout({ children }) {
       document.removeEventListener('keydown', handleKey);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const handleLogout = async () => {
     setAvatarOpenRoute(null);
@@ -150,8 +159,10 @@ export default function MainLayout({ children }) {
           <div className="dock-actions">
             <button
               type="button"
-              className="cmdk-dock-trigger"
-              onClick={() => setCmdkOpen(true)}
+              className="cmdk-dock-trigger disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => isAuthenticated && setCmdkOpen(true)}
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Sign in to search' : 'Search (Ctrl+K)'}
               aria-label="Open command palette"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -161,10 +172,11 @@ export default function MainLayout({ children }) {
 
             <button
               type="button"
-              className="dock-icon-btn hidden sm:grid"
-              onClick={() => setTerminalOpen(true)}
+              className="dock-icon-btn hidden sm:grid disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => isAuthenticated && setTerminalOpen(true)}
+              disabled={!isAuthenticated}
               aria-label="Open DevVerse OS Terminal"
-              title="OS Terminal (Ctrl+`)"
+              title={!isAuthenticated ? 'Sign in to open OS Terminal' : 'OS Terminal (Ctrl+`)'}
             >
               <Terminal className="h-4 w-4" aria-hidden="true" />
             </button>

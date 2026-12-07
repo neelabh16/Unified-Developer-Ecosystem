@@ -127,8 +127,22 @@ export default function AppRouter() {
             />
             <Route path="/communities" element={<CommunitiesPage />} />
             <Route path="/communities/:id" element={<CommunityDetailPage />} />
-            <Route path="/codex" element={<CodexPage />} />
-            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route
+              path="/codex"
+              element={
+                <ProtectedRoute>
+                  <CodexPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leaderboard"
+              element={
+                <ProtectedRoute>
+                  <LeaderboardPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/portfolio"
               element={
@@ -137,7 +151,14 @@ export default function AppRouter() {
                 </ProtectedRoute>
               }
             />
-            <Route path="/portfolio/:username" element={<PortfolioPage />} />
+            <Route
+              path="/portfolio/:username"
+              element={
+                <ProtectedRoute>
+                  <PortfolioPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/profile"
               element={
@@ -147,8 +168,22 @@ export default function AppRouter() {
               }
             />
             <Route path="/profile/:username" element={<ProfilePage />} />
-            <Route path="/studio" element={<StudioPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route
+              path="/studio"
+              element={
+                <ProtectedRoute>
+                  <StudioPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* 404 fallback */}
             <Route path="*" element={<NotFoundPage />} />

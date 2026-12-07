@@ -8,6 +8,7 @@ import Badge from './Badge';
 import Skeleton from './Skeleton';
 import { TiltCard } from './MotionPrimitives';
 import { githubApi } from '../../api/github.api';
+import { useAuth } from '../../hooks/useAuth';
 import { formatCount, timeAgo } from '../../utils/formatters';
 
 const PRESET_HANDLES = ['neelabh16', 'gaearon', 'shadcn', 'sindresorhus', 'torvalds'];
@@ -24,6 +25,7 @@ function computeArchetype(user, repos, languages) {
 }
 
 export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
+  const { isAuthenticated } = useAuth();
   const [inputVal, setInputVal] = useState(defaultHandle);
   const [activeHandle, setActiveHandle] = useState(defaultHandle);
   const [hasCustomSearch, setHasCustomSearch] = useState(false);
@@ -103,6 +105,7 @@ export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
 
   const handleAnalyze = (e) => {
     e.preventDefault();
+    if (!isAuthenticated) return;
     const clean = inputVal.trim().replace(/^@/, '');
     if (clean) {
       setHasCustomSearch(true);
@@ -143,7 +146,14 @@ export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
                 style={{ border: 'none', background: 'transparent', padding: '10px 0' }}
               />
             </div>
-            <Button type="submit" variant="primary" size="sm" loading={isLoading}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={isLoading}
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Sign in to run GitHub X-Ray' : undefined}
+            >
               X-Ray
             </Button>
           </div>
@@ -153,13 +163,16 @@ export default function GitHubXRay({ defaultHandle = 'neelabh16' }) {
               <button
                 key={h}
                 type="button"
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Sign in to analyze handles' : undefined}
                 onClick={() => {
+                  if (!isAuthenticated) return;
                   setInputVal(h);
                   setActiveHandle(h);
                 }}
-                className={`chip cursor-pointer px-2.5 py-0.5 text-[10.5px] ${
-                  activeHandle.toLowerCase() === h.toLowerCase() ? 'chip-accent' : ''
-                }`}
+                className={`chip px-2.5 py-0.5 text-[10.5px] disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isAuthenticated ? 'cursor-pointer ' : ''
+                }${activeHandle.toLowerCase() === h.toLowerCase() ? 'chip-accent' : ''}`}
               >
                 @{h}
               </button>

@@ -72,11 +72,24 @@ describe('AppRouter & Legacy Redirects', () => {
   });
 
   it('redirects legacy /portfolio.html?u=aisha&view=1 to /portfolio/aisha?view=1', async () => {
-    renderRouterAt('/portfolio.html?u=aisha&view=1');
+    renderRouterAt('/portfolio.html?u=aisha&view=1', {
+      isAuthenticated: true,
+      isLoading: false,
+      user: { username: 'aisha', name: 'Aisha' },
+      logout: vi.fn(),
+    });
     expect(await screen.findByTestId('page-portfolio')).toBeInTheDocument();
     expect(screen.getByTestId('location-readout')).toHaveTextContent(
       '/portfolio/aisha?view=1'
     );
+  });
+
+  it('locks codex, leaderboard, studio, and portfolio behind login when signed out', async () => {
+    for (const path of ['/codex', '/leaderboard', '/studio', '/portfolio']) {
+      const { unmount } = renderRouterAt(path);
+      expect(await screen.findByTestId('page-login')).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('renders 404 fallback for unknown routes', async () => {

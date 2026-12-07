@@ -60,6 +60,7 @@ export default function CommandPalette({ isOpen, onClose, onToggle }) {
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (!isAuthenticated) return;
         e.preventDefault();
         if (isOpen) {
           handleClose();
@@ -72,7 +73,7 @@ export default function CommandPalette({ isOpen, onClose, onToggle }) {
     };
     document.addEventListener('keydown', handleGlobalKey);
     return () => document.removeEventListener('keydown', handleGlobalKey);
-  }, [isOpen, onToggle, handleClose]);
+  }, [isAuthenticated, isOpen, onToggle, handleClose]);
 
   // Focus input when opened
   useEffect(() => {

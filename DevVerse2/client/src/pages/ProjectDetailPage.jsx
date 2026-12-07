@@ -635,7 +635,9 @@ export default function ProjectDetailPage() {
                 type="button"
                 variant={isLiked ? 'primary' : 'ghost'}
                 size="sm"
-                onClick={() => likeMutation.mutate()}
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Sign in to like projects' : undefined}
+                onClick={() => isAuthenticated && likeMutation.mutate()}
                 loading={likeMutation.isPending}
                 aria-pressed={isLiked}
                 className={isLiked ? '!bg-[var(--coral)] !text-white' : ''}
@@ -652,7 +654,9 @@ export default function ProjectDetailPage() {
                 type="button"
                 variant={isBookmarked ? 'primary' : 'ghost'}
                 size="sm"
-                onClick={() => bookmarkMutation.mutate()}
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Sign in to bookmark projects' : undefined}
+                onClick={() => isAuthenticated && bookmarkMutation.mutate()}
                 loading={bookmarkMutation.isPending}
                 aria-pressed={isBookmarked}
                 className={isBookmarked ? '!bg-[var(--cyan)] !text-black' : ''}

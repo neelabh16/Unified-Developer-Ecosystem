@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, Code2, Compass, Rocket, Sparkles, Terminal, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, Code2, Compass, Lock, Rocket, Sparkles, Terminal, Users } from 'lucide-react';
 import GlassCard from '../components/common/GlassCard';
 import TechUniverse3D from '../components/common/TechUniverse3D';
 import ContributionHeatmap from '../components/common/ContributionHeatmap';
@@ -431,10 +431,22 @@ export default function HomePage() {
                   infinite hackathon ideas and form a squad around them.
                 </p>
               </div>
-              <Link to="/studio" className="btn btn-primary btn-sm w-full">
-                Open Fusion Lab
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              {isAuthenticated ? (
+                <Link to="/studio" className="btn btn-primary btn-sm w-full">
+                  Open Fusion Lab
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  title="Sign in to unlock Stack Fusion Lab"
+                  className="btn btn-outline btn-sm w-full cursor-not-allowed opacity-55"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign in to unlock
+                </button>
+              )}
             </GlassCard>
 
             <GlassCard className="flex flex-col justify-between p-6">
@@ -447,14 +459,26 @@ export default function HomePage() {
                   Unlock at 200 XP to publish post-mortems, architecture patterns, and war stories.
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Link to="/codex" className="btn btn-outline btn-sm flex-1">
-                  Read Codex
-                </Link>
-                <Link to="/squads" className="btn btn-ghost btn-sm flex-1">
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" /> Squads
-                </Link>
-              </div>
+              {isAuthenticated ? (
+                <div className="flex gap-2">
+                  <Link to="/codex" className="btn btn-outline btn-sm flex-1">
+                    Read Codex
+                  </Link>
+                  <Link to="/squads" className="btn btn-ghost btn-sm flex-1">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" /> Squads
+                  </Link>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  title="Sign in to unlock Engineering Codex"
+                  className="btn btn-outline btn-sm w-full cursor-not-allowed opacity-55"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign in to unlock
+                </button>
+              )}
             </GlassCard>
           </div>
         </RevealSection>
