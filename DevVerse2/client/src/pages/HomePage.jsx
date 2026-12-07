@@ -413,13 +413,13 @@ export default function HomePage() {
             <GlassCard className="mt-5 border border-[var(--accent)]/30 p-5">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="h-4 w-4 text-[var(--cyan)]" aria-hidden="true" />
-                <span>Architecture Studio</span>
+                <span>Launch Studio</span>
               </div>
               <p className="mb-4 text-xs text-[var(--text-secondary)]">
-                Design live system topologies, crank RPS load, and inject chaos failures in real time.
+                Generate a 1200×630 Social OG Card, complete GitHub README.md, and 48h sprint plan.
               </p>
               <Link to="/studio" className="btn btn-primary btn-sm w-full">
-                Launch Studio
+                Open Launch Studio
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </GlassCard>

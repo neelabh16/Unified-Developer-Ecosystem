@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,8 +30,13 @@ const CATEGORIES = [
 
 export default function SubmitProjectPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+
+  const initialCategory = CATEGORIES.includes(searchParams.get('category'))
+    ? searchParams.get('category')
+    : 'Developer Tools';
 
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
@@ -48,11 +53,11 @@ export default function SubmitProjectPage() {
   } = useForm({
     resolver: zodResolver(projectSchema),
     defaultValues: {
-      title: '',
-      desc: '',
-      category: 'Developer Tools',
+      title: searchParams.get('title') || '',
+      desc: searchParams.get('desc') || '',
+      category: initialCategory,
       difficulty: 'Intermediate',
-      tags: '',
+      tags: searchParams.get('tags') || '',
       githubUrl: '',
     },
   });

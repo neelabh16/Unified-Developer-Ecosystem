@@ -20,7 +20,7 @@ export default function Footer() {
             <Link to="/explore">Explore Projects</Link>
             <Link to="/leaderboard">Leaderboard</Link>
             <Link to="/hackathons">Hackathons</Link>
-            <Link to="/studio">Architecture Studio</Link>
+            <Link to="/studio">Launch Studio</Link>
             <Link to="/portfolio">Portfolio Builder</Link>
           </div>
 

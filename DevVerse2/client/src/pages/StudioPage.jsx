@@ -1,496 +1,300 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Activity,
-  AlertTriangle,
-  Cpu,
-  Database,
+  Check,
+  CheckSquare,
+  Copy,
   Download,
-  Flame,
-  Globe,
-  Layers,
-  Link2,
-  Plus,
-  Radio,
-  RotateCcw,
-  Server,
-  Shield,
+  FileText,
+  Image as ImageIcon,
+  Rocket,
   Sparkles,
-  Trash2,
-  Zap,
+  Square,
 } from 'lucide-react';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
-import { useTheme } from '../hooks/useTheme';
 
-const NODE_CATALOG = {
-  client: {
-    type: 'client',
-    label: 'React SPA',
-    icon: Globe,
-    color: '#4fe3c1',
-    baseLatencyMs: 12,
-    maxRpsPerReplica: 15000,
-    costPerReplica: 0,
-  },
-  cdn: {
-    type: 'cdn',
-    label: 'Edge CDN / WAF',
-    icon: Shield,
-    color: '#7c6fff',
-    baseLatencyMs: 8,
-    maxRpsPerReplica: 25000,
-    costPerReplica: 20,
-  },
-  gateway: {
-    type: 'gateway',
-    label: 'API Gateway',
-    icon: Layers,
-    color: '#7c6fff',
-    baseLatencyMs: 14,
-    maxRpsPerReplica: 4500,
-    costPerReplica: 35,
-  },
-  auth: {
-    type: 'auth',
-    label: 'JWT / OAuth Engine',
-    icon: Shield,
-    color: '#f0c419',
-    baseLatencyMs: 18,
-    maxRpsPerReplica: 3200,
-    costPerReplica: 25,
-  },
-  api: {
-    type: 'api',
-    label: 'Node / Express API',
-    icon: Server,
-    color: '#4fe3c1',
-    baseLatencyMs: 28,
-    maxRpsPerReplica: 2200,
-    costPerReplica: 45,
-  },
-  ws: {
-    type: 'ws',
-    label: 'WebSocket Hub',
-    icon: Radio,
-    color: '#ffb86b',
-    baseLatencyMs: 9,
-    maxRpsPerReplica: 3800,
-    costPerReplica: 40,
-  },
-  cache: {
-    type: 'cache',
-    label: 'Redis Cache',
-    icon: Zap,
-    color: '#ff6b5b',
-    baseLatencyMs: 3,
-    maxRpsPerReplica: 12000,
-    costPerReplica: 30,
-  },
-  db: {
-    type: 'db',
-    label: 'MongoDB Atlas',
-    icon: Database,
-    color: '#4fe3c1',
-    baseLatencyMs: 34,
-    maxRpsPerReplica: 1800,
-    costPerReplica: 75,
-  },
-  queue: {
-    type: 'queue',
-    label: 'Worker Queue',
-    icon: Activity,
-    color: '#ffb86b',
-    baseLatencyMs: 16,
-    maxRpsPerReplica: 5000,
-    costPerReplica: 28,
-  },
-  ai: {
-    type: 'ai',
-    label: 'AI / Vector Node',
-    icon: Cpu,
-    color: '#7c6fff',
-    baseLatencyMs: 85,
-    maxRpsPerReplica: 900,
-    costPerReplica: 120,
-  },
-};
+const STACK_OPTIONS = [
+  { id: 'React 18', group: 'Frontend', badge: 'React-18-61DAFB?logo=react&logoColor=black' },
+  { id: 'Next.js', group: 'Frontend', badge: 'Next.js-15-000000?logo=nextdotjs' },
+  { id: 'TypeScript', group: 'Language', badge: 'TypeScript-5-3178C6?logo=typescript' },
+  { id: 'Tailwind CSS', group: 'Styling', badge: 'Tailwind-CSS-06B6D4?logo=tailwindcss' },
+  { id: 'Three.js', group: '3D', badge: 'Three.js-WebGL-000000?logo=threedotjs' },
+  { id: 'Node + Express', group: 'Backend', badge: 'Express-4.x-339933?logo=nodedotjs' },
+  { id: 'FastAPI', group: 'Backend', badge: 'FastAPI-009688?logo=fastapi' },
+  { id: 'MongoDB', group: 'Database', badge: 'MongoDB-Atlas-47A248?logo=mongodb' },
+  { id: 'PostgreSQL', group: 'Database', badge: 'PostgreSQL-4169E1?logo=postgresql' },
+  { id: 'Redis', group: 'Cache', badge: 'Redis-DC382D?logo=redis' },
+  { id: 'OpenAI / Gemini', group: 'AI', badge: 'AI_SDK-7C6FFF?logo=openai' },
+  { id: 'Docker', group: 'DevOps', badge: 'Docker-2496ED?logo=docker' },
+];
 
-const PRESETS = [
+const IDEA_PRESETS = [
   {
-    id: 'devverse-mern',
-    name: 'DevVerse MERN Stack',
-    subtitle: 'Production SPA + Express API + Redis + MongoDB Atlas',
-    nodes: [
-      { id: 'n1', type: 'client', label: 'React 18 SPA', x: 70, y: 170, replicas: 1, cachePct: 0, down: false },
-      { id: 'n2', type: 'cdn', label: 'Edge CDN / WAF', x: 255, y: 170, replicas: 1, cachePct: 65, down: false },
-      { id: 'n3', type: 'gateway', label: 'Express Gateway', x: 450, y: 170, replicas: 2, cachePct: 0, down: false },
-      { id: 'n4', type: 'auth', label: 'JWT + OAuth 2.0', x: 645, y: 75, replicas: 2, cachePct: 20, down: false },
-      { id: 'n5', type: 'cache', label: 'Redis Cache', x: 645, y: 265, replicas: 1, cachePct: 75, down: false },
-      { id: 'n6', type: 'db', label: 'MongoDB Atlas', x: 800, y: 170, replicas: 2, cachePct: 0, down: false },
-    ],
-    edges: [
-      { id: 'e1', from: 'n1', to: 'n2' },
-      { id: 'e2', from: 'n2', to: 'n3' },
-      { id: 'e3', from: 'n3', to: 'n4' },
-      { id: 'e4', from: 'n3', to: 'n5' },
-      { id: 'e5', from: 'n4', to: 'n6' },
-      { id: 'e6', from: 'n5', to: 'n6' },
-    ],
+    id: 'ai-copilot',
+    label: 'AI Study Copilot',
+    title: 'SynapseAI',
+    pitch: 'Turn lecture PDFs and codebases into interactive flashcards, quizzes, and voice study sessions.',
+    category: 'AI & ML',
+    stack: ['React 18', 'Tailwind CSS', 'Node + Express', 'MongoDB', 'OpenAI / Gemini'],
+    theme: 'violet',
   },
   {
-    id: 'edge-ai-gateway',
-    name: 'Global Edge AI Gateway',
-    subtitle: 'Low-latency semantic cache + vector inference pipeline',
-    nodes: [
-      { id: 'n1', type: 'client', label: 'Web / Mobile SDK', x: 70, y: 170, replicas: 1, cachePct: 0, down: false },
-      { id: 'n2', type: 'cdn', label: 'Cloud Edge Router', x: 260, y: 170, replicas: 2, cachePct: 55, down: false },
-      { id: 'n3', type: 'cache', label: 'Semantic Cache', x: 465, y: 80, replicas: 2, cachePct: 70, down: false },
-      { id: 'n4', type: 'ai', label: 'LLM Inference Pool', x: 675, y: 80, replicas: 3, cachePct: 0, down: false },
-      { id: 'n5', type: 'queue', label: 'Async Eval Queue', x: 465, y: 260, replicas: 1, cachePct: 0, down: false },
-      { id: 'n6', type: 'db', label: 'Vector + Telemetry DB', x: 675, y: 260, replicas: 2, cachePct: 0, down: false },
-    ],
-    edges: [
-      { id: 'e1', from: 'n1', to: 'n2' },
-      { id: 'e2', from: 'n2', to: 'n3' },
-      { id: 'e3', from: 'n3', to: 'n4' },
-      { id: 'e4', from: 'n2', to: 'n5' },
-      { id: 'e5', from: 'n5', to: 'n6' },
-      { id: 'e6', from: 'n4', to: 'n6' },
-    ],
+    id: 'hackathon-collab',
+    label: 'Realtime Squad Board',
+    title: 'PulseBoard',
+    pitch: 'Zero-latency collaborative sprint board with live cursor presence and GitHub PR sync.',
+    category: 'Developer Tools',
+    stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Redis', 'PostgreSQL'],
+    theme: 'cyan',
   },
   {
-    id: 'hackathon-realtime',
-    name: 'Realtime Hackathon Arena',
-    subtitle: 'WebSocket live leaderboard + burst worker ingestion',
-    nodes: [
-      { id: 'n1', type: 'client', label: 'Arena Client', x: 70, y: 170, replicas: 1, cachePct: 0, down: false },
-      { id: 'n2', type: 'gateway', label: 'Load Balancer', x: 265, y: 170, replicas: 2, cachePct: 0, down: false },
-      { id: 'n3', type: 'ws', label: 'WS Pub/Sub Hub', x: 470, y: 80, replicas: 2, cachePct: 0, down: false },
-      { id: 'n4', type: 'api', label: 'Submission API', x: 470, y: 260, replicas: 2, cachePct: 0, down: false },
-      { id: 'n5', type: 'queue', label: 'Judge Queue', x: 670, y: 260, replicas: 2, cachePct: 0, down: false },
-      { id: 'n6', type: 'db', label: 'MongoDB Cluster', x: 800, y: 170, replicas: 2, cachePct: 0, down: false },
-    ],
-    edges: [
-      { id: 'e1', from: 'n1', to: 'n2' },
-      { id: 'e2', from: 'n2', to: 'n3' },
-      { id: 'e3', from: 'n2', to: 'n4' },
-      { id: 'e4', from: 'n4', to: 'n5' },
-      { id: 'e5', from: 'n3', to: 'n6' },
-      { id: 'e6', from: 'n5', to: 'n6' },
-    ],
+    id: 'fintech-tracker',
+    label: 'Smart Expense Radar',
+    title: 'LedgerPulse',
+    pitch: 'Automated invoice parsing, subscription leak detection, and runway forecasting for freelancers.',
+    category: 'Web Apps',
+    stack: ['React 18', 'TypeScript', 'Node + Express', 'PostgreSQL', 'Docker'],
+    theme: 'amber',
+  },
+  {
+    id: '3d-showcase',
+    label: 'Interactive 3D Portfolio',
+    title: 'PrismSpace',
+    pitch: 'WebGL interactive product showcase with spatial audio, custom shaders, and instant CMS editing.',
+    category: 'Systems',
+    stack: ['React 18', 'Three.js', 'Tailwind CSS', 'Node + Express', 'MongoDB'],
+    theme: 'coral',
   },
 ];
 
-const CANVAS_W = 960;
-const CANVAS_H = 380;
+const CARD_THEMES = [
+  { id: 'violet', label: 'Aurora Violet', c1: '#7c6fff', c2: '#4fe3c1' },
+  { id: 'cyan', label: 'Cyber Mint', c1: '#4fe3c1', c2: '#38bdf8' },
+  { id: 'coral', label: 'Laser Coral', c1: '#ff6b5b', c2: '#f43f5e' },
+  { id: 'amber', label: 'Solar Amber', c1: '#ffb86b', c2: '#f59e0b' },
+  { id: 'legend', label: 'Legend Gold', c1: '#f0c419', c2: '#7c6fff' },
+];
 
-function computeBezierPath(fromNode, toNode) {
-  const x1 = fromNode.x + 68;
-  const y1 = fromNode.y + 30;
-  const x2 = toNode.x;
-  const y2 = toNode.y + 30;
-  const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
-  return {
-    x1,
-    y1,
-    cx1: x1 + dx,
-    cy1: y1,
-    cx2: x2 - dx,
-    cy2: y2,
-    x2,
-    y2,
-    d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
-  };
-}
-
-function evalCubicBezier(p, t) {
-  const mt = 1 - t;
-  const x =
-    mt * mt * mt * p.x1 +
-    3 * mt * mt * t * p.cx1 +
-    3 * mt * t * t * p.cx2 +
-    t * t * t * p.x2;
-  const y =
-    mt * mt * mt * p.y1 +
-    3 * mt * mt * t * p.cy1 +
-    3 * mt * t * t * p.cy2 +
-    t * t * t * p.y2;
-  return { x, y };
-}
+const DEFAULT_SPRINT_TASKS = [
+  { id: 't1', phase: 'Hours 0–6', text: 'Initialize repository, auth flow, and database schema' },
+  { id: 't2', phase: 'Hours 6–18', text: 'Build core API endpoints and primary interactive UI' },
+  { id: 't3', phase: 'Hours 18–30', text: 'Add real-time states, error handling, and responsive layout' },
+  { id: 't4', phase: 'Hours 30–40', text: 'Write automated tests and polish animations / micro-interactions' },
+  { id: 't5', phase: 'Hours 40–48', text: 'Generate README, export OG card, deploy, and ship to DevVerse' },
+];
 
 export default function StudioPage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { showToast } = useToast();
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-  const svgRef = useRef(null);
 
-  const [presetId, setPresetId] = useState(PRESETS[0].id);
-  const [nodes, setNodes] = useState(() => PRESETS[0].nodes.map((n) => ({ ...n })));
-  const [edges, setEdges] = useState(() => PRESETS[0].edges.map((e) => ({ ...e })));
-  const [selectedId, setSelectedId] = useState('n3');
-  const [rps, setRps] = useState(2400);
-  const [connectFrom, setConnectFrom] = useState(null);
-  const [connectMode, setConnectMode] = useState(false);
-  const [tick, setTick] = useState(0);
+  const [title, setTitle] = useState(IDEA_PRESETS[0].title);
+  const [pitch, setPitch] = useState(IDEA_PRESETS[0].pitch);
+  const [category, setCategory] = useState(IDEA_PRESETS[0].category);
+  const [handle, setHandle] = useState(user?.username || 'neelabh16');
+  const [selectedStack, setSelectedStack] = useState(IDEA_PRESETS[0].stack);
+  const [cardThemeId, setCardThemeId] = useState(IDEA_PRESETS[0].theme);
+  const [activeTab, setActiveTab] = useState('card');
+  const [completedTasks, setCompletedTasks] = useState(['t1']);
 
-  const dragRef = useRef(null);
-
-  // Smooth animated packet phase
-  useEffect(() => {
-    let rafId = 0;
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      setTick((prev) => (prev + dt * (0.35 + Math.min(rps / 4000, 1.8))) % 1000);
-      rafId = requestAnimationFrame(step);
-    };
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [rps]);
-
-  const loadPreset = useCallback(
-    (id) => {
-      const found = PRESETS.find((p) => p.id === id);
-      if (!found) return;
-      setPresetId(id);
-      setNodes(found.nodes.map((n) => ({ ...n })));
-      setEdges(found.edges.map((e) => ({ ...e })));
-      setSelectedId(found.nodes[1]?.id || found.nodes[0]?.id || null);
-      setConnectMode(false);
-      setConnectFrom(null);
-      showToast(`Loaded "${found.name}"`, 'info');
-    },
-    [showToast]
+  const activeTheme = useMemo(
+    () => CARD_THEMES.find((t) => t.id === cardThemeId) || CARD_THEMES[0],
+    [cardThemeId]
   );
 
-  // Deterministic telemetry & bottleneck analysis
-  const analysis = useMemo(() => {
-    const nodeMetrics = new Map();
-    let totalCost = 0;
-    let totalLatency = 0;
-    let minCapacity = Infinity;
-    let downCount = 0;
-    const warnings = [];
+  const toggleStack = (tech) => {
+    setSelectedStack((prev) =>
+      prev.includes(tech) ? prev.filter((item) => item !== tech) : [...prev, tech]
+    );
+  };
 
-    // Estimate effective traffic reduction from caches
-    const cacheNodes = nodes.filter((n) => (n.type === 'cache' || n.type === 'cdn') && !n.down);
-    const cacheShield = cacheNodes.reduce((acc, n) => acc + (n.cachePct || 0) * 0.45, 0);
-    const dbLoadFactor = Math.max(0.22, 1 - Math.min(72, cacheShield) / 100);
+  const applyPreset = (preset) => {
+    setTitle(preset.title);
+    setPitch(preset.pitch);
+    setCategory(preset.category);
+    setSelectedStack(preset.stack);
+    setCardThemeId(preset.theme);
+    showToast(`Loaded "${preset.label}" template`, 'info');
+  };
 
-    nodes.forEach((n) => {
-      const spec = NODE_CATALOG[n.type] || NODE_CATALOG.api;
-      const effRps =
-        n.type === 'db' || n.type === 'ai' ? Math.round(rps * dbLoadFactor) : rps;
-      const capacity = n.down ? 0 : spec.maxRpsPerReplica * (n.replicas || 1);
-      const loadRatio = n.down ? 2 : effRps / Math.max(1, capacity);
-      const status = n.down
-        ? 'down'
-        : loadRatio > 1
-          ? 'critical'
-          : loadRatio > 0.75
-            ? 'warm'
-            : 'healthy';
+  const toggleTask = (taskId) => {
+    setCompletedTasks((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+  };
 
-      const nodeLatency = n.down
-        ? 999
-        : Math.round(
-            spec.baseLatencyMs * (loadRatio > 0.75 ? 1 + (loadRatio - 0.7) * 3.2 : 1) *
-              (1 - Math.min(0.45, (n.cachePct || 0) / 200))
-          );
+  const readmeMarkdown = useMemo(() => {
+    const cleanTitle = title.trim() || 'Untitled Project';
+    const cleanPitch = pitch.trim() || 'Built with DevVerse Launchpad.';
+    const cleanHandle = (handle || 'builder').replace(/^@/, '');
+    const slug = cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
+    const badges = selectedStack
+      .map((s) => {
+        const spec = STACK_OPTIONS.find((o) => o.id === s);
+        return spec ? `![${s}](https://img.shields.io/badge/${spec.badge}&style=for-the-badge)` : '';
+      })
+      .filter(Boolean)
+      .join(' ');
 
-      totalCost += spec.costPerReplica * (n.replicas || 1);
-      if (!n.down) {
-        totalLatency += nodeLatency * 0.65;
-        minCapacity = Math.min(minCapacity, capacity);
+    const hasBackend = selectedStack.some((s) => ['Node + Express', 'FastAPI'].includes(s));
+    const hasDb = selectedStack.some((s) => ['MongoDB', 'PostgreSQL', 'Redis'].includes(s));
+
+    return `# ${cleanTitle}
+
+> ${cleanPitch}
+
+${badges}
+
+## Overview
+**${cleanTitle}** is a **${category}** project built by [@${cleanHandle}](https://github.com/${cleanHandle}).
+
+## Tech Stack
+${selectedStack.map((s) => `- **${s}**`).join('\n') || '- Add stack items in Studio'}
+
+## Quick Start
+\`\`\`bash
+git clone https://github.com/${cleanHandle}/${slug}.git
+cd ${slug}
+npm install
+npm run dev
+\`\`\`
+${hasBackend ? `\n## Environment Variables\n\`\`\`env\nPORT=5000\n${hasDb ? 'DATABASE_URL=your_connection_string\n' : ''}JWT_SECRET=your_secret_key\n\`\`\`\n` : ''}
+## Architecture Summary
+- **Client:** ${selectedStack.filter((s) => ['React 18', 'Next.js', 'Tailwind CSS', 'Three.js', 'TypeScript'].includes(s)).join(', ') || 'Modern Web UI'}
+- **Services:** ${selectedStack.filter((s) => ['Node + Express', 'FastAPI', 'OpenAI / Gemini', 'Docker'].includes(s)).join(', ') || 'Modular Core'}
+- **Data:** ${selectedStack.filter((s) => ['MongoDB', 'PostgreSQL', 'Redis'].includes(s)).join(', ') || 'Local / Cloud State'}
+`;
+  }, [title, pitch, category, handle, selectedStack]);
+
+  const handleCopyReadme = async () => {
+    try {
+      await navigator.clipboard?.writeText(readmeMarkdown);
+      showToast('README.md copied to clipboard!', 'success');
+    } catch {
+      showToast('Could not copy automatically', 'error');
+    }
+  };
+
+  const handleDownloadReadme = () => {
+    const blob = new Blob([readmeMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(title || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-README.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded README.md', 'success');
+  };
+
+  const handleDownloadOgPng = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Background
+    ctx.fillStyle = '#07080c';
+    ctx.fillRect(0, 0, 1200, 630);
+
+    // Dual radial glow
+    const g1 = ctx.createRadialGradient(220, 140, 20, 220, 140, 480);
+    g1.addColorStop(0, `${activeTheme.c1}55`);
+    g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    const g2 = ctx.createRadialGradient(980, 500, 20, 980, 500, 480);
+    g2.addColorStop(0, `${activeTheme.c2}44`);
+    g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    // Frosted frame
+    ctx.fillStyle = 'rgba(18, 22, 34, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(56, 56, 1088, 518, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    // Category pill
+    ctx.fillStyle = `${activeTheme.c1}33`;
+    ctx.beginPath();
+    ctx.roundRect(96, 98, 220, 38, 19);
+    ctx.fill();
+    ctx.fillStyle = activeTheme.c2;
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText(category.toUpperCase(), 118, 123);
+
+    // Title
+    ctx.fillStyle = '#f4f6fb';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.fillText((title || 'Untitled Project').slice(0, 26), 96, 225);
+
+    // Pitch (wrapped)
+    ctx.fillStyle = '#b4bad0';
+    ctx.font = '26px sans-serif';
+    const words = (pitch || '').split(' ');
+    let line = '';
+    let y = 290;
+    for (const w of words) {
+      const test = `${line}${w} `;
+      if (ctx.measureText(test).width > 980) {
+        ctx.fillText(line.trim(), 96, y);
+        line = `${w} `;
+        y += 38;
+        if (y > 410) break;
       } else {
-        downCount += 1;
+        line = test;
       }
+    }
+    if (line.trim() && y <= 410) ctx.fillText(line.trim(), 96, y);
 
-      if (n.down) {
-        warnings.push({
-          nodeId: n.id,
-          severity: 'critical',
-          text: `${n.label} is offline (Chaos injected) — traffic blackholed.`,
-          actionLabel: 'Restore Node',
-          fix: { down: false },
-        });
-      } else if (loadRatio > 1) {
-        warnings.push({
-          nodeId: n.id,
-          severity: 'critical',
-          text: `${n.label} saturated at ${Math.round(loadRatio * 100)}% capacity (${effRps} / ${capacity} RPS).`,
-          actionLabel: '+1 Replica',
-          fix: { replicas: Math.min(8, (n.replicas || 1) + 1) },
-        });
-      } else if (n.replicas === 1 && n.type !== 'client') {
-        warnings.push({
-          nodeId: n.id,
-          severity: 'warn',
-          text: `${n.label} is a Single Point of Failure (1 replica).`,
-          actionLabel: 'Make HA (2x)',
-          fix: { replicas: 2 },
-        });
-      }
-
-      nodeMetrics.set(n.id, {
-        spec,
-        effRps,
-        capacity,
-        loadRatio,
-        status,
-        nodeLatency,
-      });
+    // Stack pills
+    let px = 96;
+    ctx.font = 'bold 18px monospace';
+    selectedStack.slice(0, 5).forEach((tech) => {
+      const w = ctx.measureText(tech).width + 32;
+      if (px + w > 1100) return;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.beginPath();
+      ctx.roundRect(px, 445, w, 40, 12);
+      ctx.fill();
+      ctx.fillStyle = '#f4f6fb';
+      ctx.fillText(tech, px + 16, 471);
+      px += w + 12;
     });
 
-    const p95Latency = downCount > 0 ? 999 : Math.max(12, Math.round(totalLatency));
-    const maxSustained = minCapacity === Infinity ? 0 : minCapacity;
-    const criticalCount = warnings.filter((w) => w.severity === 'critical').length;
-    const availability =
-      downCount > 0 ? Math.max(0, 100 - downCount * 38).toFixed(1) : criticalCount > 0 ? '96.4' : '99.99';
+    // Footer signature
+    ctx.fillStyle = activeTheme.c1;
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(`@${(handle || 'builder').replace(/^@/, '')} · Built on DevVerse`, 96, 535);
 
-    let grade = 'S';
-    if (downCount > 0 || criticalCount >= 2) grade = 'F';
-    else if (criticalCount === 1) grade = 'C';
-    else if (warnings.length >= 2 || p95Latency > 160) grade = 'B';
-    else if (warnings.length === 1) grade = 'A';
-
-    return {
-      nodeMetrics,
-      totalCost,
-      p95Latency,
-      maxSustained,
-      availability,
-      grade,
-      warnings,
-    };
-  }, [nodes, rps]);
-
-  const selectedNode = useMemo(
-    () => nodes.find((n) => n.id === selectedId) || null,
-    [nodes, selectedId]
-  );
-
-  const updateNode = useCallback((id, patch) => {
-    setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
-  }, []);
-
-  const addNode = useCallback(
-    (type) => {
-      const spec = NODE_CATALOG[type];
-      if (!spec) return;
-      const id = `n_${Date.now().toString(36)}`;
-      const offset = (nodes.length % 5) * 28;
-      const created = {
-        id,
-        type,
-        label: spec.label,
-        x: 180 + offset,
-        y: 90 + offset,
-        replicas: 2,
-        cachePct: type === 'cache' || type === 'cdn' ? 60 : 0,
-        down: false,
-      };
-      setNodes((prev) => [...prev, created]);
-      setSelectedId(id);
-      showToast(`Added ${spec.label} to canvas`, 'success');
-    },
-    [nodes.length, showToast]
-  );
-
-  const removeNode = useCallback(
-    (id) => {
-      setNodes((prev) => prev.filter((n) => n.id !== id));
-      setEdges((prev) => prev.filter((e) => e.from !== id && e.to !== id));
-      if (selectedId === id) setSelectedId(null);
-    },
-    [selectedId]
-  );
-
-  const handleNodePointerDown = (e, node) => {
-    if (connectMode) {
-      e.stopPropagation();
-      if (!connectFrom) {
-        setConnectFrom(node.id);
-        showToast(`Select target node to connect from ${node.label}`, 'info');
-      } else if (connectFrom !== node.id) {
-        const exists = edges.some((ed) => ed.from === connectFrom && ed.to === node.id);
-        if (!exists) {
-          setEdges((prev) => [...prev, { id: `e_${Date.now()}`, from: connectFrom, to: node.id }]);
-          showToast('Connection wired', 'success');
-        }
-        setConnectFrom(null);
-        setConnectMode(false);
-      } else {
-        setConnectFrom(null);
-      }
-      return;
-    }
-
-    setSelectedId(node.id);
-    const svg = svgRef.current;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    const scaleX = CANVAS_W / rect.width;
-    const scaleY = CANVAS_H / rect.height;
-    dragRef.current = {
-      id: node.id,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: node.x,
-      origY: node.y,
-      scaleX,
-      scaleY,
-    };
+    const link = document.createElement('a');
+    link.download = `${(title || 'devverse-card').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-og.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Downloaded 1200×630 Social OG Card!', 'success');
   };
 
-  const handleCanvasPointerMove = (e) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    const dx = (e.clientX - drag.startX) * drag.scaleX;
-    const dy = (e.clientY - drag.startY) * drag.scaleY;
-    const nextX = Math.max(12, Math.min(CANVAS_W - 150, drag.origX + dx));
-    const nextY = Math.max(12, Math.min(CANVAS_H - 76, drag.origY + dy));
-    setNodes((prev) => prev.map((n) => (n.id === drag.id ? { ...n, x: nextX, y: nextY } : n)));
+  const handleLaunchToSubmit = () => {
+    const params = new URLSearchParams({
+      title: title.trim(),
+      desc: pitch.trim(),
+      category,
+      tags: selectedStack.slice(0, 5).join(', '),
+    });
+    navigate(`/submit-project?${params.toString()}`);
   };
 
-  const handleCanvasPointerUp = () => {
-    dragRef.current = null;
-  };
-
-  const handleExportBlueprint = async () => {
-    const spec = [
-      `# DevVerse Architecture Blueprint`,
-      `- **Grade:** ${analysis.grade} (${analysis.availability}% SLA)`,
-      `- **Load Tested:** ${rps.toLocaleString()} RPS | **p95 Latency:** ${analysis.p95Latency} ms | **Est. Cost:** $${analysis.totalCost}/mo`,
-      ``,
-      `## Topology Nodes (${nodes.length})`,
-      ...nodes.map((n) => `- **${n.label}** (${n.type}) — ${n.replicas}x replicas${n.cachePct ? `, ${n.cachePct}% cache` : ''}${n.down ? ' [OFFLINE]' : ''}`),
-      ``,
-      `## Bottleneck Radar (${analysis.warnings.length})`,
-      ...(analysis.warnings.length
-        ? analysis.warnings.map((w) => `- [${w.severity.toUpperCase()}] ${w.text}`)
-        : ['- Zero single points of failure detected.']),
-    ].join('\n');
-
-    try {
-      await navigator.clipboard?.writeText(spec);
-      showToast('Architecture Blueprint copied as Markdown!', 'success');
-    } catch {
-      showToast('Could not access clipboard automatically', 'error');
-    }
-  };
-
-  const gradeColor =
-    analysis.grade === 'S' || analysis.grade === 'A'
-      ? 'var(--cyan)'
-      : analysis.grade === 'B'
-        ? 'var(--amber)'
-        : 'var(--coral)';
+  const sprintPct = Math.round((completedTasks.length / DEFAULT_SPRINT_TASKS.length) * 100);
 
   return (
     <div className="wrap page-header" data-testid="page-studio">
@@ -498,474 +302,337 @@ export default function StudioPage() {
         <div className="page-header-text">
           <span className="eyebrow">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            DevVerse Architecture Studio
+            DevVerse Launch Studio
           </span>
           <h1 className="mb-3">
-            Live System <span className="grad-text">Topology &amp; Chaos Lab</span>
+            Project Pitch, <span className="grad-text">OG Card &amp; README Studio</span>
           </h1>
           <p className="lede">
-            An interactive system-design simulator: visually test how your backend, cache, and
-            database hold up under real traffic spikes or server outages before you deploy.
+            Enter your project idea and click your tech stack below to instantly generate a
+            shareable 1200×630 social card, a complete GitHub README.md, and a 48-hour build plan.
           </p>
         </div>
 
+        <Button type="button" variant="primary" onClick={handleLaunchToSubmit}>
+          <Rocket className="h-4 w-4" aria-hidden="true" />
+          Submit This Project (+25 XP)
+        </Button>
+      </div>
+
+      {/* Quick Idea Presets */}
+      <GlassCard className="mb-6 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={handleExportBlueprint}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Export Blueprint
-          </Button>
-          <Link to="/submit-project" className="btn btn-primary btn-sm">
-            Ship Project
-          </Link>
-        </div>
-      </div>
-
-      {/* Plain-English 3-Step Guide */}
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <GlassCard className="p-4">
-          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-            01 · Pick or Build Stack
-          </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Choose a stack preset below or drag, add, and connect your own API, cache, and DB nodes.
-          </p>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cyan)]">
-            02 · Stress-Test Traffic
-          </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Slide <strong>Traffic Load (RPS)</strong> up or click <strong>Simulate Outage</strong> on a node to watch live packets react.
-          </p>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--amber)]">
-            03 · Auto-Fix &amp; Export
-          </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Use <strong>Bottleneck Radar</strong> to add replicas or caching until you hit <strong>Grade S</strong>, then copy the spec.
-          </p>
-        </GlassCard>
-      </div>
-
-      {/* Preset switcher + Traffic Load slider */}
-      <GlassCard className="mb-6 p-5">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => loadPreset(p.id)}
-                className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
-                  presetId === p.id
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <label htmlFor="studio-rps" className="mono text-xs font-semibold text-[var(--text-secondary)]">
-              TRAFFIC LOAD:{' '}
-              <span className="text-[var(--cyan)]">{rps.toLocaleString()} RPS</span>
-            </label>
-            <input
-              id="studio-rps"
-              type="range"
-              min={200}
-              max={12000}
-              step={200}
-              value={rps}
-              onChange={(e) => setRps(Number(e.target.value))}
-              className="w-44 accent-[var(--accent)]"
-            />
-          </div>
+          <span className="mono mr-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+            Try an Idea:
+          </span>
+          {IDEA_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
       </GlassCard>
 
-      {/* Live Telemetry KPIs */}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-            Arch Grade
+      <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
+        {/* Left: Simple Self-Explanatory Controls */}
+        <GlassCard className="space-y-5 p-6">
+          <div>
+            <h2 className="text-lg font-bold">1. Describe Your Project</h2>
+            <p className="text-xs text-[var(--text-tertiary)]">
+              Everything on the right updates live as you type.
+            </p>
           </div>
-          <div className="mt-1 text-3xl font-extrabold" style={{ color: gradeColor }}>
-            {analysis.grade}
-          </div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-            p95 Latency
-          </div>
-          <div className="mt-1 text-2xl font-bold">
-            {analysis.p95Latency >= 999 ? 'TIMEOUT' : `${analysis.p95Latency} ms`}
-          </div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-            Availability
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--cyan)]">{analysis.availability}%</div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-            Max Capacity
-          </div>
-          <div className="mt-1 text-2xl font-bold">
-            {analysis.maxSustained.toLocaleString()} <span className="text-xs font-normal">RPS</span>
-          </div>
-        </GlassCard>
-        <GlassCard className="col-span-2 p-4 lg:col-span-1">
-          <div className="mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-            Est. Cloud Cost
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--amber)]">
-            ${analysis.totalCost}
-            <span className="text-xs font-normal">/mo</span>
-          </div>
-        </GlassCard>
-      </div>
 
-      {/* Main Interactive Topology Canvas + Inspector */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <GlassCard className="overflow-hidden p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {Object.values(NODE_CATALOG).slice(0, 6).map((item) => (
+          <div className="field mb-0">
+            <label htmlFor="studio-title">Project Name</label>
+            <input
+              id="studio-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. SynapseAI"
+            />
+          </div>
+
+          <div className="field mb-0">
+            <label htmlFor="studio-pitch">One-Line Pitch</label>
+            <textarea
+              id="studio-pitch"
+              rows={3}
+              value={pitch}
+              onChange={(e) => setPitch(e.target.value)}
+              placeholder="What problem does it solve?"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="field mb-0">
+              <label htmlFor="studio-cat">Category</label>
+              <select
+                id="studio-cat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="AI & ML">AI &amp; ML</option>
+                <option value="Developer Tools">Developer Tools</option>
+                <option value="Web Apps">Web Apps</option>
+                <option value="Systems">Systems</option>
+                <option value="Open Source">Open Source</option>
+                <option value="Security">Security</option>
+              </select>
+            </div>
+            <div className="field mb-0">
+              <label htmlFor="studio-handle">GitHub Handle</label>
+              <input
+                id="studio-handle"
+                type="text"
+                value={handle}
+                onChange={(e) => setHandle(e.target.value)}
+                placeholder="neelabh16"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              2. Pick Your Tech Stack ({selectedStack.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {STACK_OPTIONS.map((opt) => {
+                const active = selectedStack.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => toggleStack(opt.id)}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    {active && <Check className="h-3 w-3 text-[var(--accent)]" />}
+                    {opt.id}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              3. Card Glow Color
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CARD_THEMES.map((t) => (
                 <button
-                  key={item.type}
+                  key={t.id}
                   type="button"
-                  onClick={() => addNode(item.type)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                >
-                  <Plus className="h-3 w-3" />
-                  {item.label}
-                </button>
+                  title={t.label}
+                  aria-label={`Set card theme to ${t.label}`}
+                  onClick={() => setCardThemeId(t.id)}
+                  className={`h-8 w-8 rounded-lg border-2 transition-transform ${
+                    cardThemeId === t.id
+                      ? 'scale-110 border-[var(--text-primary)]'
+                      : 'border-transparent opacity-75 hover:opacity-100'
+                  }`}
+                  style={{ background: `linear-gradient(135deg, ${t.c1}, ${t.c2})` }}
+                />
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant={connectMode ? 'primary' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setConnectMode((v) => !v);
-                  setConnectFrom(null);
-                }}
-              >
-                <Link2 className="h-3.5 w-3.5" />
-                {connectMode ? 'Click 2 Nodes…' : 'Connect Services'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => loadPreset(presetId)}
-                aria-label="Reset topology"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="relative overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-            <svg
-              ref={svgRef}
-              viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
-              className="h-[340px] w-full min-w-[680px] select-none touch-none sm:h-[380px]"
-              onPointerMove={handleCanvasPointerMove}
-              onPointerUp={handleCanvasPointerUp}
-              onPointerLeave={handleCanvasPointerUp}
-            >
-              <defs>
-                <pattern id="studio-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <circle
-                    cx="1.5"
-                    cy="1.5"
-                    r="1"
-                    fill={isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.09)'}
-                  />
-                </pattern>
-              </defs>
-              <rect width={CANVAS_W} height={CANVAS_H} fill="url(#studio-grid)" />
-
-              {/* Edges + Animated Data Packets */}
-              {edges.map((edge, idx) => {
-                const fromNode = nodes.find((n) => n.id === edge.from);
-                const toNode = nodes.find((n) => n.id === edge.to);
-                if (!fromNode || !toNode) return null;
-                const bez = computeBezierPath(fromNode, toNode);
-                const fromMetric = analysis.nodeMetrics.get(fromNode.id);
-                const toMetric = analysis.nodeMetrics.get(toNode.id);
-                const broken = fromNode.down || toNode.down;
-                const hot =
-                  fromMetric?.status === 'critical' || toMetric?.status === 'critical';
-                const warm =
-                  fromMetric?.status === 'warm' || toMetric?.status === 'warm';
-                const strokeColor = broken
-                  ? '#ff6b5b'
-                  : hot
-                    ? '#ff6b5b'
-                    : warm
-                      ? '#ffb86b'
-                      : '#4fe3c1';
-
-                const packetT1 = (tick * 0.42 + idx * 0.23) % 1;
-                const packetT2 = (tick * 0.42 + idx * 0.23 + 0.5) % 1;
-                const p1 = evalCubicBezier(bez, packetT1);
-                const p2 = evalCubicBezier(bez, packetT2);
-
-                return (
-                  <g key={edge.id}>
-                    <path
-                      d={bez.d}
-                      fill="none"
-                      stroke={strokeColor}
-                      strokeOpacity={broken ? 0.3 : 0.45}
-                      strokeWidth={broken ? 1.5 : 2.2}
-                      strokeDasharray={broken ? '5 5' : undefined}
-                    />
-                    {!broken && (
-                      <>
-                        <circle cx={p1.x} cy={p1.y} r="3.6" fill={strokeColor} />
-                        <circle cx={p2.x} cy={p2.y} r="2.8" fill="#ffffff" fillOpacity="0.85" />
-                      </>
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* Interactive Nodes */}
-              {nodes.map((node) => {
-                const metric = analysis.nodeMetrics.get(node.id);
-                const spec = metric?.spec || NODE_CATALOG.api;
-                const isSelected = selectedId === node.id;
-                const isConnectSrc = connectFrom === node.id;
-                const borderCol = node.down
-                  ? '#e11d48'
-                  : metric?.status === 'critical'
-                    ? '#e11d48'
-                    : metric?.status === 'warm'
-                      ? '#d97706'
-                      : isSelected || isConnectSrc
-                        ? '#5b4df5'
-                        : isLight
-                          ? 'rgba(15,23,42,0.18)'
-                          : 'rgba(255,255,255,0.18)';
-
-                return (
-                  <g
-                    key={node.id}
-                    transform={`translate(${node.x}, ${node.y})`}
-                    onPointerDown={(e) => handleNodePointerDown(e, node)}
-                    style={{ cursor: connectMode ? 'crosshair' : 'grab' }}
-                  >
-                    <rect
-                      width="136"
-                      height="60"
-                      rx="14"
-                      fill={
-                        node.down
-                          ? isLight
-                            ? 'rgba(225,29,72,0.10)'
-                            : 'rgba(255,107,91,0.14)'
-                          : isLight
-                            ? 'rgba(255,255,255,0.96)'
-                            : 'rgba(16,19,28,0.94)'
-                      }
-                      stroke={borderCol}
-                      strokeWidth={isSelected || isConnectSrc ? 2.2 : 1.2}
-                    />
-                    <circle
-                      cx="16"
-                      cy="20"
-                      r="4.5"
-                      fill={
-                        node.down
-                          ? '#ff6b5b'
-                          : metric?.status === 'critical'
-                            ? '#ff6b5b'
-                            : metric?.status === 'warm'
-                              ? '#ffb86b'
-                              : '#4fe3c1'
-                      }
-                    />
-                    <text
-                      x="28"
-                      y="24"
-                      fill={isLight ? '#0f172a' : '#f2f3f8'}
-                      fontSize="11.5"
-                      fontWeight="600"
-                      fontFamily="Inter, sans-serif"
-                    >
-                      {node.label.slice(0, 15)}
-                    </text>
-                    <text
-                      x="14"
-                      y="44"
-                      fill={isLight ? '#475569' : '#9aa0b4'}
-                      fontSize="10"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      {node.down
-                        ? 'OFFLINE'
-                        : `${node.replicas}x · ${metric?.nodeLatency || 0}ms`}
-                    </text>
-                    <text
-                      x="122"
-                      y="44"
-                      textAnchor="end"
-                      fill={spec.color}
-                      fontSize="10"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      {node.down ? '0%' : `${Math.min(199, Math.round((metric?.loadRatio || 0) * 100))}%`}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
           </div>
         </GlassCard>
 
-        {/* Node Inspector + Bottleneck Radar */}
-        <div className="space-y-5">
-          <GlassCard className="p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold">Node Inspector</h2>
-              {selectedNode && (
-                <Badge variant={selectedNode.down ? 'default' : 'accent'}>
-                  {selectedNode.type.toUpperCase()}
-                </Badge>
-              )}
+        {/* Right: Live Tabbed Outputs */}
+        <GlassCard className="flex flex-col p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="pill-toggle" role="tablist" aria-label="Studio output views">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'card'}
+                onClick={() => setActiveTab('card')}
+                className={activeTab === 'card' ? 'active' : ''}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5" /> Social OG Card
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'readme'}
+                onClick={() => setActiveTab('readme')}
+                className={activeTab === 'readme' ? 'active' : ''}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" /> README.md
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'sprint'}
+                onClick={() => setActiveTab('sprint')}
+                className={activeTab === 'sprint' ? 'active' : ''}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckSquare className="h-3.5 w-3.5" /> 48h Sprint ({sprintPct}%)
+                </span>
+              </button>
             </div>
 
-            {!selectedNode ? (
-              <p className="text-xs text-[var(--text-secondary)]">
-                Click any node on the canvas to tune replicas, cache hit ratio, or inject chaos.
+            {activeTab === 'card' && (
+              <Button type="button" variant="outline" size="sm" onClick={handleDownloadOgPng}>
+                <Download className="h-3.5 w-3.5" />
+                Download 1200×630 PNG
+              </Button>
+            )}
+            {activeTab === 'readme' && (
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={handleCopyReadme}>
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy Markdown
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={handleDownloadReadme}>
+                  <Download className="h-3.5 w-3.5" />
+                  .md
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {activeTab === 'card' && (
+            <motion.div
+              key="tab-card"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-1 flex-col justify-between"
+            >
+              <div
+                className="relative overflow-hidden rounded-2xl border border-white/15 p-7 sm:p-10"
+                style={{
+                  background: `radial-gradient(circle at 18% 18%, ${activeTheme.c1}35, transparent 50%), radial-gradient(circle at 85% 85%, ${activeTheme.c2}30, transparent 55%), #07080c`,
+                }}
+              >
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <span
+                    className="mono rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
+                    style={{ background: `${activeTheme.c1}30`, color: activeTheme.c2 }}
+                  >
+                    {category}
+                  </span>
+                  <span className="mono text-xs text-white/60">devverse.os</span>
+                </div>
+
+                <h3 className="mb-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+                  {title || 'Untitled Project'}
+                </h3>
+                <p className="mb-8 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                  {pitch || 'Add a clear one-line pitch on the left to preview your social card.'}
+                </p>
+
+                <div className="mb-6 flex flex-wrap gap-2">
+                  {selectedStack.slice(0, 6).map((tech) => (
+                    <Badge key={tech} className="border-white/15 bg-white/10 text-white">
+                      {tech}
+                    </Badge>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs">
+                  <span className="mono font-semibold" style={{ color: activeTheme.c1 }}>
+                    @{(handle || 'builder').replace(/^@/, '')} · Built on DevVerse
+                  </span>
+                  <span className="mono text-white/50">1200 × 630 OG READY</span>
+                </div>
+              </div>
+
+              <p className="mt-4 text-xs text-[var(--text-tertiary)]">
+                Tip: Download this 1200×630 PNG to use as your GitHub social preview, DevVerse
+                thumbnail, or LinkedIn launch post.
               </p>
-            ) : (
-              <div className="space-y-4">
-                <div className="field mb-0">
-                  <label htmlFor="studio-node-label">Label</label>
-                  <input
-                    id="studio-node-label"
-                    type="text"
-                    value={selectedNode.label}
-                    onChange={(e) => updateNode(selectedNode.id, { label: e.target.value })}
-                  />
-                </div>
+            </motion.div>
+          )}
 
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-[var(--text-secondary)]">Replicas</span>
-                    <span className="mono font-bold text-[var(--cyan)]">
-                      {selectedNode.replicas}x
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={8}
-                    value={selectedNode.replicas}
-                    onChange={(e) =>
-                      updateNode(selectedNode.id, { replicas: Number(e.target.value) })
-                    }
-                    className="w-full accent-[var(--accent)]"
-                  />
-                </div>
+          {activeTab === 'readme' && (
+            <motion.div
+              key="tab-readme"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex-1"
+            >
+              <pre className="mono max-h-[430px] overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 text-xs leading-relaxed text-[var(--text-primary)]">
+                {readmeMarkdown}
+              </pre>
+            </motion.div>
+          )}
 
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-[var(--text-secondary)]">Edge / Cache Hit %</span>
-                    <span className="mono font-bold text-[var(--amber)]">
-                      {selectedNode.cachePct || 0}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={95}
-                    step={5}
-                    value={selectedNode.cachePct || 0}
-                    onChange={(e) =>
-                      updateNode(selectedNode.id, { cachePct: Number(e.target.value) })
-                    }
-                    className="w-full accent-[var(--accent)]"
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant={selectedNode.down ? 'primary' : 'danger'}
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => updateNode(selectedNode.id, { down: !selectedNode.down })}
-                  >
-                    <Flame className="h-3.5 w-3.5" />
-                    {selectedNode.down ? 'Restore Service' : 'Simulate Outage'}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeNode(selectedNode.id)}
-                    aria-label="Delete node"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+          {activeTab === 'sprint' && (
+            <motion.div
+              key="tab-sprint"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-3"
+            >
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  Hackathon &amp; Launch Readiness Checklist
+                </span>
+                <span className="mono font-bold text-[var(--cyan)]">{sprintPct}% Complete</span>
               </div>
-            )}
-          </GlassCard>
-
-          <GlassCard className="p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-[var(--amber)]" />
-              <h2 className="text-base font-bold">Bottleneck &amp; SPOF Radar</h2>
-            </div>
-
-            {analysis.warnings.length === 0 ? (
-              <div className="rounded-xl border border-[var(--cyan)]/30 bg-[var(--cyan-soft)] p-3 text-xs text-[var(--cyan)]">
-                Zero bottlenecks or single points of failure at {rps.toLocaleString()} RPS.
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface)]">
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                  style={{ width: `${sprintPct}%` }}
+                />
               </div>
-            ) : (
-              <div className="max-h-56 space-y-2.5 overflow-y-auto pr-1">
-                {analysis.warnings.map((w, idx) => (
-                  <motion.div
-                    key={w.nodeId + idx}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs"
-                  >
-                    <p
-                      className={
-                        w.severity === 'critical'
-                          ? 'mb-2 font-medium text-[var(--coral)]'
-                          : 'mb-2 font-medium text-[var(--amber)]'
-                      }
-                    >
-                      {w.text}
-                    </p>
-                    <Button
+
+              <div className="space-y-2.5 pt-2">
+                {DEFAULT_SPRINT_TASKS.map((task) => {
+                  const done = completedTasks.includes(task.id);
+                  return (
+                    <button
+                      key={task.id}
                       type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => updateNode(w.nodeId, w.fix)}
+                      onClick={() => toggleTask(task.id)}
+                      className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                        done
+                          ? 'border-[var(--cyan)]/40 bg-[var(--cyan-soft)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
+                      }`}
                     >
-                      Auto-Fix: {w.actionLabel}
-                    </Button>
-                  </motion.div>
-                ))}
+                      {done ? (
+                        <CheckSquare className="h-4 w-4 shrink-0 text-[var(--cyan)]" />
+                      ) : (
+                        <Square className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="mono text-[10px] font-semibold uppercase text-[var(--text-tertiary)]">
+                          {task.phase}
+                        </div>
+                        <div
+                          className={`text-sm font-medium ${
+                            done
+                              ? 'line-through text-[var(--text-secondary)]'
+                              : 'text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {task.text}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </GlassCard>
-        </div>
+            </motion.div>
+          )}
+        </GlassCard>
       </div>
     </div>
   );
