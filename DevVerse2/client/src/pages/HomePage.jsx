@@ -350,88 +350,96 @@ export default function HomePage() {
       {/* Top Builders + Live Activity Feed */}
       <section className="wrap section-tight">
         <RevealSection>
-        <div className="detail-grid detail-grid--wide">
-          <div>
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <span className="eyebrow">Leaderboard</span>
-                <h2 className="text-2xl font-bold">Top Builders</h2>
+          <div className="detail-grid detail-grid--wide items-stretch">
+            <div className="flex flex-col">
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <span className="eyebrow">Leaderboard</span>
+                  <h2 className="text-2xl font-bold">Top Builders</h2>
+                </div>
+                <Link to="/leaderboard" className="btn btn-ghost btn-sm">
+                  Full rankings
+                </Link>
               </div>
-              <Link to="/leaderboard" className="btn btn-ghost btn-sm">
-                Full rankings
-              </Link>
+              <div className="grid grid-2 flex-1">
+                {devsQuery.isLoading ? (
+                  <Skeleton variant="card" count={2} />
+                ) : (
+                  topDevs.map((dev, idx) => (
+                    <DevCard key={dev._id || dev.username || idx} dev={dev} index={idx} />
+                  ))
+                )}
+              </div>
             </div>
-            <div className="grid grid-2">
-              {devsQuery.isLoading ? (
-                <Skeleton variant="card" count={2} />
-              ) : (
-                topDevs.map((dev, idx) => (
-                  <DevCard key={dev._id || dev.username || idx} dev={dev} index={idx} />
-                ))
-              )}
+
+            <div className="flex flex-col">
+              <div className="mb-6">
+                <span className="eyebrow">Pulse</span>
+                <h2 className="text-2xl font-bold">Live Activity</h2>
+              </div>
+              <GlassCard className="flex flex-1 flex-col justify-between p-5">
+                {feedQuery.isLoading ? (
+                  <Skeleton variant="line" count={4} className="mb-3" />
+                ) : activityFeed.length === 0 ? (
+                  <p className="text-sm text-[var(--text-tertiary)]">
+                    Recent builder actions will appear here.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[var(--border)]">
+                    {activityFeed.slice(0, 6).map((ev, idx) => (
+                      <li key={ev._id || ev.id || idx} className="py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            {ev.description || ev.reason || ev.action || 'Builder activity'}
+                          </span>
+                          {(ev.amount || ev.points) ? (
+                            <span className="mono shrink-0 text-xs font-semibold text-[var(--cyan)]">
+                              +{ev.amount || ev.points} XP
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mono mt-1 text-[11px] text-[var(--text-tertiary)]">
+                          {(ev.user?.username || ev.actor?.username)
+                            ? `@${ev.user?.username || ev.actor?.username} · `
+                            : ''}
+                          {timeAgo(ev.createdAt)}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </GlassCard>
             </div>
           </div>
 
-          <div>
-            <div className="mb-6">
-              <span className="eyebrow">Pulse</span>
-              <h2 className="text-2xl font-bold">Live Activity</h2>
-            </div>
-            <GlassCard className="p-5">
-              {feedQuery.isLoading ? (
-                <Skeleton variant="line" count={4} className="mb-3" />
-              ) : activityFeed.length === 0 ? (
-                <p className="text-sm text-[var(--text-tertiary)]">
-                  Recent builder actions will appear here.
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <GlassCard className="flex flex-col justify-between border border-[var(--accent)]/30 p-6">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-base font-semibold">
+                  <Sparkles className="h-4 w-4 text-[var(--cyan)]" aria-hidden="true" />
+                  <span>Stack Fusion Lab</span>
+                </div>
+                <p className="mb-5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Throw &amp; collide 2D physics tech orbs into the Fusion Reactor to invent
+                  infinite hackathon ideas and form a squad around them.
                 </p>
-              ) : (
-                <ul className="divide-y divide-[var(--border)]">
-                  {activityFeed.slice(0, 5).map((ev, idx) => (
-                    <li key={ev._id || ev.id || idx} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {ev.description || ev.reason || ev.action || 'Builder activity'}
-                        </span>
-                        {(ev.amount || ev.points) ? (
-                          <span className="mono text-xs font-semibold text-[var(--cyan)]">
-                            +{ev.amount || ev.points} XP
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="mono mt-1 text-[11px] text-[var(--text-tertiary)]">
-                        {(ev.user?.username || ev.actor?.username)
-                          ? `@${ev.user?.username || ev.actor?.username} · `
-                          : ''}
-                        {timeAgo(ev.createdAt)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </GlassCard>
-
-            <GlassCard className="mt-5 border border-[var(--accent)]/30 p-5">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="h-4 w-4 text-[var(--cyan)]" aria-hidden="true" />
-                <span>Stack Fusion Lab</span>
               </div>
-              <p className="mb-4 text-xs text-[var(--text-secondary)]">
-                Throw &amp; collide 2D physics tech orbs into the Fusion Reactor to invent your next hackathon build.
-              </p>
               <Link to="/studio" className="btn btn-primary btn-sm w-full">
                 Open Fusion Lab
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </GlassCard>
 
-            <GlassCard className="mt-5 p-5">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                <span>Engineering Codex</span>
+            <GlassCard className="flex flex-col justify-between p-6">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-base font-semibold">
+                  <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                  <span>Engineering Codex</span>
+                </div>
+                <p className="mb-5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Unlock at 200 XP to publish post-mortems, architecture patterns, and war stories.
+                </p>
               </div>
-              <p className="mb-4 text-xs text-[var(--text-secondary)]">
-                Unlock at 200 XP to publish post-mortems, architecture patterns, and war stories.
-              </p>
               <div className="flex gap-2">
                 <Link to="/codex" className="btn btn-outline btn-sm flex-1">
                   Read Codex
@@ -442,7 +450,6 @@ export default function HomePage() {
               </div>
             </GlassCard>
           </div>
-        </div>
         </RevealSection>
       </section>
     </div>
