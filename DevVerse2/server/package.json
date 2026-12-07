@@ -7,6 +7,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/utils/seeder.js",
+    "render-build": "npm install && npm --prefix ../client install --include=dev && npm --prefix ../client run build",
+    "postinstall": "node -e \"if(process.env.RENDER){require('child_process').execSync('npm --prefix ../client install --include=dev && npm --prefix ../client run build',{stdio:'inherit'})}\"",
     "test": "jest --verbose --forceExit --detectOpenHandles",
     "test:watch": "jest --watch --verbose --forceExit --detectOpenHandles"
   },
