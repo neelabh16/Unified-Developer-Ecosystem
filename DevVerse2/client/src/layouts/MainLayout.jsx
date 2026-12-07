@@ -124,7 +124,7 @@ export default function MainLayout({ children }) {
             <span>DevVerse</span>
           </Link>
 
-          <div className="dock-links">
+          <div className={`dock-links ${visibleNavItems.length <= 5 ? 'dock-links--compact' : ''}`.trim()}>
             {visibleNavItems.map((item) => (
               <NavLink
                 key={item.id}
