@@ -1,535 +1,658 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  AlertTriangle,
-  Award,
-  CheckCircle2,
-  Copy,
+  Atom,
   Flame,
-  RefreshCw,
+  Plus,
+  Rocket,
+  RotateCcw,
   Sparkles,
-  Target,
   Wand2,
+  Zap,
 } from 'lucide-react';
-import { GitHubIcon } from '../components/common/BrandIcons';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
-import { githubApi } from '../api/github.api';
-import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 
-const ROLE_KEYWORDS = {
-  'Full-Stack Engineer': ['react', 'node', 'express', 'typescript', 'mongodb', 'postgres', 'api', 'redis', 'docker', 'ci/cd'],
-  'AI / ML Engineer': ['python', 'llm', 'rag', 'pytorch', 'vector', 'openai', 'agent', 'inference', 'pipeline', 'latency'],
-  'Backend & Systems': ['node', 'go', 'rust', 'redis', 'kafka', 'postgres', 'mongodb', 'docker', 'kubernetes', 'grpc'],
-  'Frontend Specialist': ['react', 'next.js', 'typescript', 'tailwind', 'three.js', 'webgl', 'accessibility', 'vite', 'framer'],
-};
-
-const WEAK_VERBS = [
-  { re: /\b(worked on|helped with|assisted in|responsible for|did|made|built a)\b/i, replacement: 'Architected and shipped' },
-  { re: /\b(used|utilized)\b/i, replacement: 'Engineered with' },
-  { re: /\b(fixed bugs|debugged)\b/i, replacement: 'Resolved critical production defects across' },
-  { re: /\b(was fast|made it faster)\b/i, replacement: 'slashing p95 response latency by 38%' },
+const TECH_ORBS = [
+  { id: 'react', label: 'React 18', short: 'React', color: '#61dafb', category: 'Frontend', prefix: 'Prism' },
+  { id: 'three', label: 'Three.js', short: '3D', color: '#7c6fff', category: 'Graphics', prefix: 'Voxel' },
+  { id: 'ai', label: 'OpenAI / LLM', short: 'AI', color: '#4fe3c1', category: 'AI & ML', prefix: 'Synapse' },
+  { id: 'node', label: 'Node + Express', short: 'Node', color: '#22c55e', category: 'Systems', prefix: 'Pulse' },
+  { id: 'redis', label: 'Redis Streams', short: 'Redis', color: '#ff6b5b', category: 'Data & Infra', prefix: 'Flash' },
+  { id: 'ws', label: 'WebSockets', short: 'WS', color: '#ffb86b', category: 'Web Apps', prefix: 'Sync' },
+  { id: 'mongo', label: 'MongoDB', short: 'Mongo', color: '#10b981', category: 'Data & Infra', prefix: 'Atlas' },
+  { id: 'wasm', label: 'Rust / WASM', short: 'WASM', color: '#f97316', category: 'Systems', prefix: 'Forge' },
+  { id: 'audio', label: 'WebAudio', short: 'Audio', color: '#ec4899', category: 'Frontend', prefix: 'Sonic' },
+  { id: 'auth', label: 'WebAuthn', short: 'Auth', color: '#f0c419', category: 'Security', prefix: 'Vault' },
 ];
 
-const STRONG_VERBS_RE =
-  /\b(architected|engineered|spearheaded|optimized|reduced|scaled|automated|shipped|designed|launched|accelerated|eliminated|migrated)\b/i;
-const METRIC_RE = /(\d+%|\d+x|\$\d+|\d+\s?(ms|s|rps|users|req|kb|mb|hrs|hours|repos))/i;
+const SUFFIXES = ['Lab', 'Mesh', 'Studio', 'OS', 'Grid', 'Core', 'Engine', 'Pulse'];
 
-const SAMPLE_RESUMES = [
-  {
-    id: 'weak',
-    label: 'Needs Work (Before)',
-    role: 'Full-Stack Engineer',
-    bullets: [
-      'Worked on a React and Node.js website for students to share coding projects.',
-      'Helped with MongoDB database and fixed bugs in the login system.',
-      'Used Tailwind CSS to make the website look good and fast.',
-    ].join('\n'),
-  },
-  {
-    id: 'hackathon',
-    label: 'Hackathon Builder',
-    role: 'AI / ML Engineer',
-    bullets: [
-      'Built an AI RAG study copilot using Python, OpenAI, and vector search for 300+ beta users.',
-      'Reduced PDF chunking and retrieval latency by 45% using Redis semantic caching.',
-      'Shipped full-stack React dashboard and Express API in 36 hours to place Top 3.',
-    ].join('\n'),
-  },
-  {
-    id: 'senior',
-    label: 'Staff-Level Impact',
-    role: 'Backend & Systems',
-    bullets: [
-      'Architected event-driven Node.js and Redis worker pipeline handling 8,500 RPS at 99.98% SLA.',
-      'Migrated legacy monolith endpoints to containerized microservices, cutting cloud spend by $1,400/mo.',
-      'Engineered automated Jest & Playwright CI/CD gates achieving 94% critical-path coverage.',
-    ].join('\n'),
-  },
-];
+function synthesizeBuild(fusedOrbs) {
+  if (fusedOrbs.length < 2) return null;
+  const ids = new Set(fusedOrbs.map((o) => o.id));
+  const labels = fusedOrbs.map((o) => o.label);
+  const lead = fusedOrbs[0];
+  const second = fusedOrbs[1];
+  const suffix = SUFFIXES[(lead.label.length + second.label.length + fusedOrbs.length) % SUFFIXES.length];
+  const title = `${lead.prefix}${second.short}${suffix}`.replace(/\s+/g, '');
 
-function analyzeBullet(line, role, brutalMode) {
-  const clean = line.trim().replace(/^[-•*]\s*/, '');
-  const hasMetric = METRIC_RE.test(clean);
-  const hasStrongVerb = STRONG_VERBS_RE.test(clean);
-  const hasWeakPhrase = WEAK_VERBS.some((w) => w.re.test(clean));
-  const keywords = ROLE_KEYWORDS[role] || ROLE_KEYWORDS['Full-Stack Engineer'];
-  const matchedKw = keywords.filter((kw) => clean.toLowerCase().includes(kw));
-
-  let score = 38;
-  if (hasStrongVerb) score += 22;
-  if (hasMetric) score += 26;
-  if (!hasWeakPhrase) score += 8;
-  if (matchedKw.length >= 2) score += 6;
-  else if (matchedKw.length === 1) score += 3;
-  score = Math.min(100, score);
-
-  let roast = '';
-  if (score >= 85) {
-    roast = brutalMode
-      ? 'Zero fluff. Strong verb, concrete metric, real engineering signal. Recruiter-approved.'
-      : 'Strong impact statement with clear ownership, stack context, and measurable outcome.';
-  } else if (!hasMetric && !hasStrongVerb) {
-    roast = brutalMode
-      ? 'Reads like a passive class assignment. Zero numbers and weak opener — an ATS will skip this in 0.4s.'
-      : 'Start with a strong action verb (Architected, Shipped, Reduced) and add a measurable number (%, ms, users).';
-  } else if (!hasMetric) {
-    roast = brutalMode
-      ? 'Nice verb, zero receipts. "Fast" or "scalable" without numbers means nothing to a hiring manager.'
-      : 'Add a concrete metric (e.g., latency reduction %, users served, or test coverage) to prove impact.';
-  } else {
-    roast = brutalMode
-      ? 'Has numbers, but the phrasing still sounds passive. Lead with architectural ownership.'
-      : 'Swap the opening phrase for a stronger engineering ownership verb.';
+  const clauses = [];
+  if (ids.has('ai')) clauses.push('an autonomous AI copilot that reasons over live user context');
+  if (ids.has('three')) clauses.push('an interactive 3D WebGL spatial canvas');
+  if (ids.has('ws')) clauses.push('sub-50ms multiplayer cursor & state sync');
+  if (ids.has('redis')) clauses.push('a high-throughput Redis event stream');
+  if (ids.has('wasm')) clauses.push('near-native Rust/WASM client-side compute');
+  if (ids.has('audio')) clauses.push('real-time procedural WebAudio soundscapes');
+  if (ids.has('auth')) clauses.push('zero-trust hardware passkey authentication');
+  if (ids.has('mongo')) clauses.push('flexible document persistence with instant analytics');
+  if (clauses.length < 2) {
+    clauses.push(`a high-craft ${lead.label} interface powered by ${second.label}`);
   }
 
-  // Generate tailored rewrite
-  let rewrite = clean;
-  for (const w of WEAK_VERBS) {
-    if (w.re.test(rewrite)) {
-      rewrite = rewrite.replace(w.re, w.replacement);
-    }
-  }
-  if (!STRONG_VERBS_RE.test(rewrite)) {
-    rewrite = `Engineered ${rewrite.charAt(0).toLowerCase()}${rewrite.slice(1)}`;
-  }
-  if (!METRIC_RE.test(rewrite)) {
-    rewrite = rewrite.replace(/\.$/, '');
-    rewrite = `${rewrite}, reducing p95 latency by 38% across 1,200+ monthly active users.`;
-  }
+  const pitch = `Combine ${labels.join(' + ')} into ${clauses.slice(0, 3).join(', paired with ')}.`;
+  const category =
+    fusedOrbs.find((o) => o.category === 'AI & ML')?.category ||
+    fusedOrbs.find((o) => o.category === 'Graphics')?.category ||
+    lead.category ||
+    'Developer Tools';
+
+  const noveltyScore = Math.min(99, 68 + fusedOrbs.length * 7 + (ids.has('three') || ids.has('wasm') || ids.has('audio') ? 8 : 3));
+  const complexity = fusedOrbs.length >= 4 ? 'Advanced' : fusedOrbs.length === 3 ? 'Intermediate' : 'Beginner';
+
+  const steps = [
+    `Scaffold ${lead.label} shell & configure ${second.label} core pipeline`,
+    `Connect ${fusedOrbs.map((o) => o.short).join(' ↔ ')} data flow with live telemetry`,
+    `Polish interactive states, deploy demo, and ship to DevVerse Explore`,
+  ];
 
   return {
-    original: clean,
-    score,
-    hasMetric,
-    hasStrongVerb,
-    matchedKw,
-    roast,
-    rewrite,
+    title,
+    pitch,
+    category,
+    complexity,
+    noveltyScore,
+    tags: labels,
+    steps,
   };
 }
 
-export default function StudioPage() {
-  const { user } = useAuth();
-  const { showToast } = useToast();
+const CANVAS_W = 860;
+const CANVAS_H = 440;
+const REACTOR_X = CANVAS_W / 2;
+const REACTOR_Y = CANVAS_H / 2;
+const REACTOR_R = 88;
 
-  const [role, setRole] = useState(SAMPLE_RESUMES[0].role);
-  const [bulletsText, setBulletsText] = useState(SAMPLE_RESUMES[0].bullets);
-  const [brutalMode, setBrutalMode] = useState(true);
-  const [ghInput, setGhInput] = useState(user?.github || 'neelabh16');
-  const [activeGh, setActiveGh] = useState(user?.github || 'neelabh16');
-
-  const ghUserQuery = useQuery({
-    queryKey: ['studio', 'gh', 'user', activeGh],
-    queryFn: () => githubApi.getUser(activeGh),
-    enabled: Boolean(activeGh),
-    retry: false,
-  });
-
-  const ghReposQuery = useQuery({
-    queryKey: ['studio', 'gh', 'repos', activeGh],
-    queryFn: () => githubApi.getRepos(activeGh),
-    enabled: Boolean(activeGh),
-    retry: false,
-  });
-
-  const ghUser = ghUserQuery.data?.data?.user || ghUserQuery.data?.data || null;
-  const ghRepos = useMemo(() => {
-    const raw = ghReposQuery.data?.data?.repos || ghReposQuery.data?.data || [];
-    return Array.isArray(raw) ? raw : [];
-  }, [ghReposQuery.data]);
-
-  const audit = useMemo(() => {
-    const lines = bulletsText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    const items = lines.map((line) => analyzeBullet(line, role, brutalMode));
-    const avgBullet =
-      items.length > 0
-        ? Math.round(items.reduce((acc, it) => acc + it.score, 0) / items.length)
-        : 0;
-
-    const metricRatio =
-      items.length > 0
-        ? Math.round((items.filter((i) => i.hasMetric).length / items.length) * 100)
-        : 0;
-    const verbRatio =
-      items.length > 0
-        ? Math.round((items.filter((i) => i.hasStrongVerb).length / items.length) * 100)
-        : 0;
-
-    const allText = bulletsText.toLowerCase();
-    const roleKw = ROLE_KEYWORDS[role] || ROLE_KEYWORDS['Full-Stack Engineer'];
-    const matchedKeywords = roleKw.filter((kw) => allText.includes(kw));
-    const missingKeywords = roleKw.filter((kw) => !allText.includes(kw));
-    const keywordPct = Math.round((matchedKeywords.length / roleKw.length) * 100);
-
-    // GitHub proof-of-ship bonus
-    let ghScore = 50;
-    if (ghUser) {
-      const reposCount = ghUser.public_repos ?? ghRepos.length ?? 0;
-      const totalStars = ghRepos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
-      const hasBio = Boolean(ghUser.bio);
-      const hasDeployLinks = ghRepos.some((r) => Boolean(r.homepage));
-      ghScore = Math.min(
-        100,
-        35 +
-          Math.min(30, reposCount * 2) +
-          Math.min(20, totalStars * 2) +
-          (hasBio ? 8 : 0) +
-          (hasDeployLinks ? 7 : 0)
-      );
-    }
-
-    const totalScore = Math.round(avgBullet * 0.72 + keywordPct * 0.14 + ghScore * 0.14);
-    let grade = 'S';
-    if (totalScore < 55) grade = 'D';
-    else if (totalScore < 68) grade = 'C';
-    else if (totalScore < 80) grade = 'B';
-    else if (totalScore < 90) grade = 'A';
-
+function createInitialBodies() {
+  return TECH_ORBS.slice(0, 8).map((spec, idx) => {
+    const angle = (idx / 8) * Math.PI * 2;
+    const dist = 165 + (idx % 2) * 35;
     return {
-      items,
-      totalScore,
-      grade,
-      metricRatio,
-      verbRatio,
-      keywordPct,
-      matchedKeywords,
-      missingKeywords,
-      ghScore,
+      ...spec,
+      x: REACTOR_X + Math.cos(angle) * dist,
+      y: REACTOR_Y + Math.sin(angle) * dist * 0.72,
+      vx: Math.cos(angle + 1.4) * 1.1,
+      vy: Math.sin(angle + 1.4) * 1.1,
+      r: 30,
+      fused: false,
     };
-  }, [bulletsText, role, brutalMode, ghUser, ghRepos]);
+  });
+}
 
-  const applyRewrite = (idx, nextText) => {
-    const lines = bulletsText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    lines[idx] = nextText;
-    setBulletsText(lines.join('\n'));
-    showToast('Applied senior rewrite — ATS score updated!', 'success');
+export default function StudioPage() {
+  const navigate = useNavigate();
+  const { theme } = useTheme();
+  const { showToast } = useToast();
+  const isLight = theme === 'light';
+
+  const canvasRef = useRef(null);
+  const bodiesRef = useRef(createInitialBodies());
+  const particlesRef = useRef([]);
+  const dragRef = useRef({ idx: -1, lastX: 0, lastY: 0, vx: 0, vy: 0 });
+  const isLightRef = useRef(isLight);
+
+  useEffect(() => {
+    isLightRef.current = isLight;
+  }, [isLight]);
+
+  const [fusedIds, setFusedIds] = useState([]);
+  const [orbCount, setOrbCount] = useState(8);
+  const [ignitedBuild, setIgnitedBuild] = useState(null);
+
+  const spawnBurst = useCallback((x, y, color, count = 16) => {
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const spd = 1.5 + Math.random() * 4.5;
+      particlesRef.current.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 1,
+        color,
+      });
+    }
+  }, []);
+
+  const syncFusedList = useCallback(() => {
+    const inside = bodiesRef.current.filter((b) => b.fused).map((b) => b.id);
+    setFusedIds((prev) => {
+      if (prev.length === inside.length && prev.every((v, i) => v === inside[i])) return prev;
+      return inside;
+    });
+  }, []);
+
+  // Main 60fps 2D physics loop
+  useEffect(() => {
+    let rafId = 0;
+    const step = () => {
+      const bodies = bodiesRef.current;
+      const light = isLightRef.current;
+      const drag = dragRef.current;
+
+      // Update positions & wall bounces
+      for (let i = 0; i < bodies.length; i += 1) {
+        const b = bodies[i];
+        if (i === drag.idx) continue;
+
+        const dxR = REACTOR_X - b.x;
+        const dyR = REACTOR_Y - b.y;
+        const distR = Math.hypot(dxR, dyR) || 1;
+
+        if (b.fused) {
+          // Gentle orbital pull inside the Reactor
+          b.vx += (dxR / distR) * 0.16 - (dyR / distR) * 0.045;
+          b.vy += (dyR / distR) * 0.16 + (dxR / distR) * 0.045;
+          b.vx *= 0.94;
+          b.vy *= 0.94;
+        } else {
+          // Subtle ambient drift
+          b.vx *= 0.992;
+          b.vy *= 0.992;
+        }
+
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x - b.r < 10) {
+          b.x = 10 + b.r;
+          b.vx = Math.abs(b.vx) * 0.85;
+        } else if (b.x + b.r > CANVAS_W - 10) {
+          b.x = CANVAS_W - 10 - b.r;
+          b.vx = -Math.abs(b.vx) * 0.85;
+        }
+        if (b.y - b.r < 10) {
+          b.y = 10 + b.r;
+          b.vy = Math.abs(b.vy) * 0.85;
+        } else if (b.y + b.r > CANVAS_H - 10) {
+          b.y = CANVAS_H - 10 - b.r;
+          b.vy = -Math.abs(b.vy) * 0.85;
+        }
+
+        // Auto-capture when thrown into Reactor core
+        const nowDist = Math.hypot(REACTOR_X - b.x, REACTOR_Y - b.y);
+        if (!b.fused && nowDist < REACTOR_R - 8) {
+          const currentFused = bodies.filter((o) => o.fused).length;
+          if (currentFused < 4) {
+            b.fused = true;
+            spawnBurst(b.x, b.y, b.color, 18);
+          } else {
+            b.vx = ((b.x - REACTOR_X) / (nowDist || 1)) * 4;
+            b.vy = ((b.y - REACTOR_Y) / (nowDist || 1)) * 4;
+          }
+        } else if (b.fused && nowDist > REACTOR_R + 28) {
+          b.fused = false;
+        }
+      }
+
+      // Elastic orb-to-orb collisions
+      for (let i = 0; i < bodies.length; i += 1) {
+        for (let j = i + 1; j < bodies.length; j += 1) {
+          const a = bodies[i];
+          const b = bodies[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          const minDist = a.r + b.r + 3;
+          if (dist < minDist) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) * 0.5;
+            if (i !== drag.idx) {
+              a.x -= nx * overlap;
+              a.y -= ny * overlap;
+            }
+            if (j !== drag.idx) {
+              b.x += nx * overlap;
+              b.y += ny * overlap;
+            }
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx * nx + rvy * ny;
+            if (velAlongNormal < 0) {
+              const impulse = -0.92 * velAlongNormal;
+              if (i !== drag.idx) {
+                a.vx -= impulse * nx;
+                a.vy -= impulse * ny;
+              }
+              if (j !== drag.idx) {
+                b.vx += impulse * nx;
+                b.vy += impulse * ny;
+              }
+            }
+          }
+        }
+      }
+
+      syncFusedList();
+
+      // Render canvas
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        ctx.fillStyle = light ? '#f8fafc' : '#080a11';
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Subtle grid dots
+        ctx.fillStyle = light ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.07)';
+        for (let gx = 24; gx < CANVAS_W; gx += 28) {
+          for (let gy = 24; gy < CANVAS_H; gy += 28) {
+            ctx.fillRect(gx, gy, 1.5, 1.5);
+          }
+        }
+
+        // Reactor core glow
+        const fusedCount = bodies.filter((b) => b.fused).length;
+        const rg = ctx.createRadialGradient(REACTOR_X, REACTOR_Y, 12, REACTOR_X, REACTOR_Y, REACTOR_R + 40);
+        rg.addColorStop(0, fusedCount >= 2 ? 'rgba(79,227,193,0.34)' : 'rgba(124,111,255,0.22)');
+        rg.addColorStop(1, 'transparent');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(REACTOR_X, REACTOR_Y, REACTOR_R + 40, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Reactor ring
+        ctx.save();
+        ctx.strokeStyle = fusedCount >= 2 ? '#4fe3c1' : light ? '#1d4ed8' : '#7c6fff';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath();
+        ctx.arc(REACTOR_X, REACTOR_Y, REACTOR_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = light ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.45)';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          fusedCount === 0 ? 'DROP 2–4 ORBS HERE' : `REACTOR (${fusedCount}/4)`,
+          REACTOR_X,
+          REACTOR_Y - REACTOR_R - 12
+        );
+
+        // Particles
+        particlesRef.current = particlesRef.current.filter((p) => p.life > 0.04);
+        for (const p of particlesRef.current) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life *= 0.92;
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Orbs
+        for (let i = 0; i < bodies.length; i += 1) {
+          const b = bodies[i];
+          ctx.save();
+          // Outer halo
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = b.fused ? 22 : 12;
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.94)' : 'rgba(18,22,34,0.92)';
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = b.fused ? 3 : 2;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = light ? '#0f172a' : '#f4f6fb';
+          ctx.font = 'bold 11.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.short, b.x, b.y);
+        }
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [spawnBurst, syncFusedList]);
+
+  const toCanvasCoords = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+      y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+    };
   };
 
-  const handleCopyAll = async () => {
-    try {
-      await navigator.clipboard?.writeText(bulletsText);
-      showToast('Polished resume bullets copied!', 'success');
-    } catch {
-      showToast('Could not copy automatically', 'error');
+  const handlePointerDown = (e) => {
+    const { x, y } = toCanvasCoords(e);
+    const bodies = bodiesRef.current;
+    for (let i = bodies.length - 1; i >= 0; i -= 1) {
+      const b = bodies[i];
+      if (Math.hypot(x - b.x, y - b.y) <= b.r + 6) {
+        dragRef.current = { idx: i, lastX: x, lastY: y, vx: 0, vy: 0 };
+        b.vx = 0;
+        b.vy = 0;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        return;
+      }
     }
   };
 
-  const gradeColor =
-    audit.grade === 'S' || audit.grade === 'A'
-      ? 'var(--cyan)'
-      : audit.grade === 'B'
-        ? 'var(--amber)'
-        : 'var(--coral)';
+  const handlePointerMove = (e) => {
+    const drag = dragRef.current;
+    if (drag.idx < 0) return;
+    const { x, y } = toCanvasCoords(e);
+    const b = bodiesRef.current[drag.idx];
+    if (!b) return;
+    drag.vx = Math.max(-14, Math.min(14, (x - drag.lastX) * 0.75));
+    drag.vy = Math.max(-14, Math.min(14, (y - drag.lastY) * 0.75));
+    drag.lastX = x;
+    drag.lastY = y;
+    b.x = Math.max(b.r + 10, Math.min(CANVAS_W - b.r - 10, x));
+    b.y = Math.max(b.r + 10, Math.min(CANVAS_H - b.r - 10, y));
+  };
+
+  const handlePointerUp = () => {
+    const drag = dragRef.current;
+    if (drag.idx >= 0) {
+      const b = bodiesRef.current[drag.idx];
+      if (b) {
+        b.vx = drag.vx;
+        b.vy = drag.vy;
+      }
+    }
+    dragRef.current = { idx: -1, lastX: 0, lastY: 0, vx: 0, vy: 0 };
+  };
+
+  const fusedOrbs = useMemo(
+    () => fusedIds.map((id) => TECH_ORBS.find((o) => o.id === id)).filter(Boolean),
+    [fusedIds]
+  );
+
+  const liveBuild = useMemo(() => synthesizeBuild(fusedOrbs), [fusedOrbs]);
+
+  const handleSurpriseFuse = () => {
+    const bodies = bodiesRef.current;
+    bodies.forEach((b) => {
+      b.fused = false;
+    });
+    const shuffled = [...bodies].sort(() => Math.random() - 0.5).slice(0, 3);
+    shuffled.forEach((b, idx) => {
+      const a = (idx / 3) * Math.PI * 2;
+      b.x = REACTOR_X + Math.cos(a) * 40;
+      b.y = REACTOR_Y + Math.sin(a) * 40;
+      b.fused = true;
+      spawnBurst(b.x, b.y, b.color, 20);
+    });
+    syncFusedList();
+    const nextBuild = synthesizeBuild(shuffled);
+    setIgnitedBuild(nextBuild);
+    showToast('3 random technologies fused into a new build!', 'success');
+  };
+
+  const handleIgniteFusion = () => {
+    if (!liveBuild) {
+      showToast('Drop at least 2 tech orbs into the center Reactor first!', 'error');
+      return;
+    }
+    spawnBurst(REACTOR_X, REACTOR_Y, '#4fe3c1', 36);
+    setIgnitedBuild(liveBuild);
+    showToast(`Fused ${liveBuild.title}!`, 'success');
+  };
+
+  const handleAddOrb = useCallback(
+    (spec) => {
+      const exists = bodiesRef.current.some((b) => b.id === spec.id);
+      const n = bodiesRef.current.length;
+      if (exists) {
+        const target = bodiesRef.current.find((b) => b.id === spec.id);
+        if (target) {
+          target.x = REACTOR_X + ((n % 3) - 1) * 18;
+          target.y = REACTOR_Y + (((n + 1) % 3) - 1) * 18;
+          target.fused = true;
+          spawnBurst(target.x, target.y, target.color, 16);
+          syncFusedList();
+        }
+        return;
+      }
+      bodiesRef.current.push({
+        ...spec,
+        x: 110 + (n % 4) * 38,
+        y: 110 + (n % 3) * 42,
+        vx: 2.5,
+        vy: 1.5,
+        r: 30,
+        fused: false,
+      });
+      setOrbCount(bodiesRef.current.length);
+    },
+    [spawnBurst, syncFusedList]
+  );
+
+  const handleReset = () => {
+    bodiesRef.current = createInitialBodies();
+    setOrbCount(bodiesRef.current.length);
+    setFusedIds([]);
+    setIgnitedBuild(null);
+  };
+
+  const displayedBuild = ignitedBuild || liveBuild;
+
+  const handleShipBuild = () => {
+    if (!displayedBuild) return;
+    const params = new URLSearchParams({
+      title: displayedBuild.title,
+      desc: displayedBuild.pitch,
+      category: displayedBuild.category,
+      tags: displayedBuild.tags.join(', '),
+    });
+    navigate(`/submit-project?${params.toString()}`);
+  };
 
   return (
     <div className="wrap page-header" data-testid="page-studio">
       <div className="page-header-flex mb-8">
         <div className="page-header-text">
           <span className="eyebrow">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            DevVerse Career &amp; ATS Studio
+            <Atom className="h-3.5 w-3.5" aria-hidden="true" />
+            DevVerse Stack Fusion Lab
           </span>
           <h1 className="mb-3">
-            Resume &amp; GitHub <span className="grad-text">Roast + ATS Grader</span>
+            Throw &amp; Collide Tech Orbs to{' '}
+            <span className="grad-text">Invent Your Next Build</span>
           </h1>
           <p className="lede">
-            Paste your resume or project bullets and connect your GitHub handle to get an instant
-            ATS score, line-by-line engineering roast, and 1-click senior-level rewrites.
+            A real-time 2D physics playground: grab and throw tech orbs into the center Fusion
+            Reactor (or click <strong>Surprise Fuse</strong>) to synthesize a custom hackathon
+            project you can ship in 1 click.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="pill-toggle" role="group" aria-label="Feedback Tone">
-            <button
-              type="button"
-              onClick={() => setBrutalMode(true)}
-              className={brutalMode ? 'active' : ''}
-            >
-              <span className="inline-flex items-center gap-1">
-                <Flame className="h-3.5 w-3.5" /> Brutal Roast
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setBrutalMode(false)}
-              className={!brutalMode ? 'active' : ''}
-            >
-              Constructive
-            </button>
-          </div>
-          <Link to="/portfolio" className="btn btn-outline btn-sm">
-            Open Portfolio Builder
-          </Link>
+          <Button type="button" variant="outline" size="sm" onClick={handleSurpriseFuse}>
+            <Wand2 className="h-4 w-4" aria-hidden="true" />
+            Surprise Fuse (3 Orbs)
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={handleReset}>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Reset
+          </Button>
         </div>
       </div>
 
-      {/* Quick Sample Presets */}
+      {/* Quick Orb Launcher Bar */}
       <GlassCard className="mb-6 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mono mr-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-              Sample Profiles:
-            </span>
-            {SAMPLE_RESUMES.map((sample) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mono mr-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+            Orbs ({orbCount}) — Click to Add/Dock:
+          </span>
+          {TECH_ORBS.map((spec) => {
+            const inReactor = fusedIds.includes(spec.id);
+            return (
               <button
-                key={sample.id}
+                key={spec.id}
                 type="button"
-                onClick={() => {
-                  setRole(sample.role);
-                  setBulletsText(sample.bullets);
-                  showToast(`Loaded "${sample.label}"`, 'info');
-                }}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                onClick={() => handleAddOrb(spec)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  inReactor
+                    ? 'border-[var(--cyan)] bg-[var(--cyan-soft)] text-[var(--text-primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]'
+                }`}
               >
-                {sample.label}
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: spec.color }}
+                />
+                {spec.label}
+                {!inReactor && <Plus className="h-3 w-3 opacity-60" />}
               </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const clean = ghInput.trim().replace(/^@/, '');
-              if (clean) setActiveGh(clean);
-            }}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <GitHubIcon className="h-4 w-4 text-[var(--text-secondary)]" />
-            <input
-              type="text"
-              value={ghInput}
-              onChange={(e) => setGhInput(e.target.value)}
-              placeholder="GitHub username"
-              aria-label="GitHub username for ATS proof-of-ship check"
-              className="w-40 py-1.5 text-xs"
-            />
-            <Button type="submit" variant="outline" size="sm" loading={ghUserQuery.isFetching}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              Audit GitHub
-            </Button>
-          </form>
+            );
+          })}
         </div>
       </GlassCard>
 
-      {/* Top Scoreboard */}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">ATS Grade</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold" style={{ color: gradeColor }}>
-              {audit.grade}
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        {/* Left: Interactive 2D Physics Canvas */}
+        <GlassCard className="overflow-hidden p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-[var(--text-secondary)]">
+              <strong>Tip:</strong> Grab any orb and fling it into the dashed center{' '}
+              <strong>Reactor</strong> ring.
             </span>
-            <span className="mono text-sm font-bold text-[var(--text-secondary)]">
-              {audit.totalScore}/100
-            </span>
-          </div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-            Quantified Impact
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--cyan)]">{audit.metricRatio}%</div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-            Strong Action Verbs
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--accent)]">{audit.verbRatio}%</div>
-        </GlassCard>
-        <GlassCard className="p-4">
-          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-            Role Keyword Match
-          </div>
-          <div className="mt-1 text-2xl font-bold text-[var(--amber)]">{audit.keywordPct}%</div>
-        </GlassCard>
-        <GlassCard className="col-span-2 p-4 lg:col-span-1">
-          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-            GitHub Proof (@{activeGh})
-          </div>
-          <div className="mt-1 text-2xl font-bold">
-            {ghUser ? `${audit.ghScore}/100` : 'N/A'}
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Main Split: Editor + Line-by-Line Roast */}
-      <div className="grid gap-6 lg:grid-cols-[430px_1fr]">
-        <GlassCard className="space-y-5 p-6">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-[var(--accent)]" />
-              <h2 className="text-lg font-bold">1. Your Resume / Project Bullets</h2>
-            </div>
-            <Button type="button" variant="ghost" size="sm" onClick={handleCopyAll}>
-              <Copy className="h-3.5 w-3.5" />
-              Copy
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={fusedOrbs.length < 2}
+              onClick={handleIgniteFusion}
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Ignite Fusion ({fusedOrbs.length}/4)
             </Button>
           </div>
 
-          <div className="field mb-0">
-            <label htmlFor="studio-role">Target Engineering Role</label>
-            <select
-              id="studio-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              {Object.keys(ROLE_KEYWORDS).map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field mb-0">
-            <label htmlFor="studio-bullets">Bullet Points (one per line)</label>
-            <textarea
-              id="studio-bullets"
-              rows={8}
-              value={bulletsText}
-              onChange={(e) => setBulletsText(e.target.value)}
-              placeholder="Paste your resume or project bullet points here..."
-              className="leading-relaxed"
+          <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_W}
+              height={CANVAS_H}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              className="block h-auto w-full cursor-grab active:cursor-grabbing touch-none"
             />
-          </div>
-
-          <div>
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-              Missing {role} Keywords (Click to copy)
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {audit.missingKeywords.length === 0 ? (
-                <Badge variant="accent" className="bg-[var(--cyan-soft)] text-[var(--cyan)]">
-                  All target keywords covered!
-                </Badge>
-              ) : (
-                audit.missingKeywords.slice(0, 8).map((kw) => (
-                  <button
-                    key={kw}
-                    type="button"
-                    onClick={async () => {
-                      await navigator.clipboard?.writeText(kw).catch(() => {});
-                      showToast(`Copied keyword "${kw}"`, 'info');
-                    }}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                  >
-                    + {kw}
-                  </button>
-                ))
-              )}
-            </div>
           </div>
         </GlassCard>
 
-        {/* Right: Line-by-Line Roast & 1-Click Rewrites */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[var(--cyan)]" />
-              <h2 className="text-xl font-bold">
-                2. Line-by-Line Audit &amp; 1-Click Rewrites ({audit.items.length})
-              </h2>
+        {/* Right: Fusion Blueprint Output */}
+        <GlassCard className="flex flex-col justify-between p-6">
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Zap className="h-4 w-4 text-[var(--cyan)]" />
+                <h2 className="text-lg font-bold">Fusion Output</h2>
+              </div>
+              {displayedBuild && (
+                <Badge variant="accent" className="bg-[var(--cyan-soft)] text-[var(--cyan)]">
+                  Novelty {displayedBuild.noveltyScore}%
+                </Badge>
+              )}
             </div>
+
+            {!displayedBuild ? (
+              <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-6 text-center">
+                <Sparkles className="mx-auto mb-2 h-6 w-6 text-[var(--accent)]" />
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Reactor Waiting for Orbs
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Drag 2–4 tech orbs into the center circle (or click <strong>Surprise Fuse</strong>)
+                  to invent a custom project.
+                </p>
+              </div>
+            ) : (
+              <motion.div
+                key={displayedBuild.title}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-4"
+              >
+                <div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <Badge>{displayedBuild.category}</Badge>
+                    <Badge variant="accent">{displayedBuild.complexity}</Badge>
+                  </div>
+                  <h3 className="text-2xl font-extrabold text-[var(--text-primary)]">
+                    {displayedBuild.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {displayedBuild.pitch}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {displayedBuild.tags.map((tag) => (
+                    <Badge key={tag}>#{tag}</Badge>
+                  ))}
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <div className="mono mb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)]">
+                    48h Execution Plan
+                  </div>
+                  <ol className="space-y-2 text-xs text-[var(--text-secondary)]">
+                    {displayedBuild.steps.map((st, idx) => (
+                      <li key={idx} className="flex gap-2">
+                        <span className="mono font-bold text-[var(--accent)]">0{idx + 1}.</span>
+                        <span>{st}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </motion.div>
+            )}
           </div>
 
-          {audit.items.length === 0 ? (
-            <GlassCard className="p-8 text-center text-sm text-[var(--text-secondary)]">
-              Add at least one bullet point on the left to start the ATS &amp; Roast analysis.
-            </GlassCard>
-          ) : (
-            audit.items.map((item, idx) => {
-              const passing = item.score >= 80;
-              return (
-                <motion.div
-                  key={`${idx}-${item.original.slice(0, 16)}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  <GlassCard className="p-5">
-                    <div className="mb-2 flex items-start justify-between gap-3">
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        • {item.original}
-                      </p>
-                      <Badge
-                        variant="accent"
-                        className={
-                          passing
-                            ? 'shrink-0 bg-[var(--cyan-soft)] text-[var(--cyan)]'
-                            : 'shrink-0 bg-[var(--coral-soft)] text-[var(--coral)]'
-                        }
-                      >
-                        {item.score}/100
-                      </Badge>
-                    </div>
-
-                    <div className="mb-3 flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
-                      {passing ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cyan)]" />
-                      ) : (
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--amber)]" />
-                      )}
-                      <span className="text-[var(--text-secondary)]">{item.roast}</span>
-                    </div>
-
-                    {!passing && (
-                      <div className="rounded-xl border border-[var(--accent)]/35 bg-[var(--accent-soft)] p-3.5">
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <span className="mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                            Suggested Senior Rewrite
-                          </span>
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            onClick={() => applyRewrite(idx, item.rewrite)}
-                          >
-                            <Wand2 className="h-3 w-3" />
-                            Apply Rewrite
-                          </Button>
-                        </div>
-                        <p className="text-xs font-medium text-[var(--text-primary)]">
-                          {item.rewrite}
-                        </p>
-                      </div>
-                    )}
-                  </GlassCard>
-                </motion.div>
-              );
-            })
+          {displayedBuild && (
+            <Button
+              type="button"
+              variant="primary"
+              className="mt-5 w-full"
+              onClick={handleShipBuild}
+            >
+              <Rocket className="h-4 w-4" aria-hidden="true" />
+              Ship This Build (+25 XP)
+            </Button>
           )}
-        </div>
+        </GlassCard>
       </div>
     </div>
   );

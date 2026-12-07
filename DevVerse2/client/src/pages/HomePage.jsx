@@ -413,13 +413,13 @@ export default function HomePage() {
             <GlassCard className="mt-5 border border-[var(--accent)]/30 p-5">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="h-4 w-4 text-[var(--cyan)]" aria-hidden="true" />
-                <span>Resume &amp; GitHub Roast</span>
+                <span>Stack Fusion Lab</span>
               </div>
               <p className="mb-4 text-xs text-[var(--text-secondary)]">
-                Audit your GitHub and resume bullets with an instant ATS grade and 1-click senior rewrites.
+                Throw &amp; collide 2D physics tech orbs into the Fusion Reactor to invent your next hackathon build.
               </p>
               <Link to="/studio" className="btn btn-primary btn-sm w-full">
-                Open ATS Studio
+                Open Fusion Lab
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </GlassCard>
