@@ -34,19 +34,24 @@ export default function PortfolioPage() {
     portfolioQuery.data?.data ||
     portfolioQuery.data?.portfolio;
 
-  const [draft, setDraft] = useState(null);
+  const [draftState, setDraftState] = useState({ handle: null, data: null });
+  const draft = draftState.handle === targetHandle ? draftState.data : null;
   const baseState = fetched
     ? {
-        name: fetched.name || user?.name || '',
+        name: fetched.name || (isOwnPortfolio ? user?.name : targetHandle) || '',
         title: fetched.title || 'Full-Stack Builder',
-        bio: fetched.bio || user?.bio || '',
+        bio: fetched.bio || (isOwnPortfolio ? user?.bio : '') || '',
         accent: fetched.accent || '#7c6fff',
-        skillsText: Array.isArray(fetched.skills) ? fetched.skills.join(', ') : '',
+        skillsText: Array.isArray(fetched.skills)
+          ? fetched.skills.join(', ')
+          : isOwnPortfolio && Array.isArray(user?.skills)
+            ? user.skills.join(', ')
+            : '',
         links: Array.isArray(fetched.links) ? fetched.links : [],
         projects: Array.isArray(fetched.projects) ? fetched.projects : [],
       }
     : {
-        name: isOwnPortfolio && user ? user.name || '' : '',
+        name: isOwnPortfolio && user ? user.name || '' : targetHandle || '',
         title: 'Full-Stack Builder',
         bio: isOwnPortfolio && user ? user.bio || '' : '',
         accent: '#7c6fff',
@@ -57,9 +62,10 @@ export default function PortfolioPage() {
       };
   const formState = draft ?? baseState;
   const setFormState = (updater) => {
-    setDraft((prev) => {
-      const current = prev ?? baseState;
-      return typeof updater === 'function' ? updater(current) : updater;
+    setDraftState((prev) => {
+      const current = prev.handle === targetHandle && prev.data ? prev.data : baseState;
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { handle: targetHandle, data: next };
     });
   };
 
