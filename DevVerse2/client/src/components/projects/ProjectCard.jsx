@@ -9,7 +9,8 @@ import { projectsApi } from '../../api/projects.api';
 import { bookmarksApi } from '../../api/users.api';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { formatCount, resolveProjectArt } from '../../utils/formatters';
+import { formatCount } from '../../utils/formatters';
+import { resolveSmartProjectThumbnail } from '../../utils/assets';
 import { resolveUploadUrl } from '../../utils/avatar';
 import { invalidateGamification } from '../../utils/gamification';
 
@@ -125,7 +126,7 @@ export default function ProjectCard({ project, index = 0 }) {
     Array.isArray(project.images) && project.images.length > 0
       ? resolveUploadUrl(project.images[0])
       : null;
-  const coverSrc = firstImage || resolveProjectArt(project);
+  const coverSrc = firstImage || resolveSmartProjectThumbnail(project);
   const photoCount = Array.isArray(project.images) ? project.images.length : 0;
 
   return (

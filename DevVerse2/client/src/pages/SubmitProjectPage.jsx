@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ImagePlus, Rocket, Star, X } from 'lucide-react';
 import { GitHubIcon } from '../components/common/BrandIcons';
@@ -13,6 +13,7 @@ import { uploadsApi } from '../api/uploads.api';
 import { useToast } from '../hooks/useToast';
 import { parseGithubRepoUrl } from '../utils/formatters';
 import { resolveUploadUrl } from '../utils/avatar';
+import { resolveSmartProjectThumbnail } from '../utils/assets';
 import { invalidateGamification } from '../utils/gamification';
 import { projectSchema, validateImageFile } from '../utils/validation';
 
@@ -41,6 +42,7 @@ export default function SubmitProjectPage() {
   const {
     register,
     handleSubmit,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -53,6 +55,20 @@ export default function SubmitProjectPage() {
       tags: '',
       githubUrl: '',
     },
+  });
+
+  const watchedFields = useWatch({
+    control,
+    name: ['title', 'desc', 'category', 'tags'],
+  });
+  const autoThumbnailSrc = resolveSmartProjectThumbnail({
+    title: watchedFields?.[0] || '',
+    desc: watchedFields?.[1] || '',
+    category: watchedFields?.[2] || 'Developer Tools',
+    tags: String(watchedFields?.[3] || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
   });
 
   const handleFetchGithub = async () => {
@@ -260,7 +276,7 @@ export default function SubmitProjectPage() {
               />
             </label>
 
-            {uploadedImages.length > 0 && (
+            {uploadedImages.length > 0 ? (
               <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {uploadedImages.map((url, idx) => (
                   <div
@@ -304,6 +320,23 @@ export default function SubmitProjectPage() {
                     </button>
                   </div>
                 ))}
+              </div>
+            ) : (
+              <div className="mt-3 flex items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+                <img
+                  src={autoThumbnailSrc}
+                  alt="Auto-generated project thumbnail preview"
+                  className="h-16 w-28 shrink-0 rounded-lg border border-[var(--border-strong)] object-cover"
+                />
+                <div className="min-w-0">
+                  <div className="mono text-[11px] font-semibold text-[var(--cyan)]">
+                    AUTO-GENERATED THUMBNAIL PREVIEW
+                  </div>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    No photo uploaded — DevVerse automatically crafts this artwork from your title,
+                    description, and category (you can also upload photos later).
+                  </p>
+                </div>
               </div>
             )}
           </div>

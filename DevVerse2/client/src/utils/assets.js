@@ -1,3 +1,5 @@
+import { generateAutoThumbnailDataUrl } from './autoThumbnail';
+
 import heroRobotDark from '../assets/img/hero-robot-dark.png';
 import heroRobotLight from '../assets/img/hero-robot-light.png';
 import robotCoding from '../assets/img/robot-coding.png';
@@ -118,4 +120,47 @@ export function resolveProjectArt(projectOrFilename) {
   }
   const key = pickProjectArtKey(projectOrFilename);
   return PROJECT_ART_MAP[key] || PROJECT_ART_MAP['project-1.png'];
+}
+
+const KNOWN_SEEDED_TITLES = new Set([
+  'voxel garden',
+  'mural',
+  'pulsedb',
+  'shard',
+  'nebula ui kit',
+  'cortex notes',
+  'palette ai',
+  'origami auth',
+  'driftboard',
+  'halcyon',
+  'taskflow',
+  'flowline',
+  'scoutboard',
+  'ledgerly',
+  'kestrel cli',
+  'employee-onboarding-agent-app',
+  'food ordering system',
+  'healthcare-booking-pharmacy',
+]);
+
+/**
+ * Returns bespoke 3D art for seeded/known projects and dynamically generates
+ * a domain-fitted SVG thumbnail for any newly submitted project without photos.
+ */
+export function resolveSmartProjectThumbnail(project) {
+  if (!project || typeof project === 'string') {
+    return resolveProjectArt(project);
+  }
+  const titleLower = String(project.title || '').trim().toLowerCase();
+  const text = `${project.title || ''} ${project.desc || ''}`;
+  if (
+    project.isSeeded ||
+    KNOWN_SEEDED_TITLES.has(titleLower) ||
+    MEDICAL_RE.test(text) ||
+    FOOD_RE.test(text) ||
+    ONBOARDING_RE.test(text)
+  ) {
+    return resolveProjectArt(project);
+  }
+  return generateAutoThumbnailDataUrl(project);
 }

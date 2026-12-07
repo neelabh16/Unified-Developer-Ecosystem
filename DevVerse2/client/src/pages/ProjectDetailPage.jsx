@@ -32,10 +32,10 @@ import { useToast } from '../hooks/useToast';
 import {
   formatCount,
   parseGithubRepoUrl,
-  resolveProjectArt,
   TECH_GRADIENTS,
   timeAgo,
 } from '../utils/formatters';
+import { resolveSmartProjectThumbnail } from '../utils/assets';
 import { AVATAR_FALLBACK_SVG, getAvatarUrl, resolveUploadUrl } from '../utils/avatar';
 import { invalidateGamification } from '../utils/gamification';
 import { commentSchema, validateImageFile } from '../utils/validation';
@@ -270,7 +270,7 @@ export default function ProjectDetailPage() {
     commentsQuery.data?.comments ||
     [];
   const images = Array.isArray(project.images) ? project.images.map(resolveUploadUrl) : [];
-  const heroArt = images[0] || resolveProjectArt(project);
+  const heroArt = images[0] || resolveSmartProjectThumbnail(project);
   const ghRepo = ghRepoQuery.data?.data?.repo || ghRepoQuery.data?.data;
   const gradIdx = (Number(project.gradient) || 0) % TECH_GRADIENTS.length;
 

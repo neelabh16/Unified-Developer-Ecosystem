@@ -6,6 +6,7 @@ import {
   heroRobotLight,
   pickProjectArtKey,
   resolveProjectArt,
+  resolveSmartProjectThumbnail,
   robotCoding,
   robotPodium,
 } from '../utils/assets';
@@ -52,5 +53,12 @@ describe('Assets migration & resolver', () => {
     const k2 = pickProjectArtKey({ id: '42', title: 'Edge Compiler' });
     expect(k1).toBe(k2);
     expect(PROJECT_ART_MAP[k1]).toBeTruthy();
+
+    const aiThumb = resolveSmartProjectThumbnail({
+      title: 'Quantum Vector RAG Agent',
+      desc: 'Autonomous neural search pipeline',
+      category: 'AI & ML',
+    });
+    expect(aiThumb.startsWith('data:image/svg+xml')).toBe(true);
   });
 });
