@@ -413,13 +413,13 @@ export default function HomePage() {
             <GlassCard className="mt-5 border border-[var(--accent)]/30 p-5">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="h-4 w-4 text-[var(--cyan)]" aria-hidden="true" />
-                <span>Launch Studio</span>
+                <span>Algorithm Arena</span>
               </div>
               <p className="mb-4 text-xs text-[var(--text-secondary)]">
-                Generate a 1200×630 Social OG Card, complete GitHub README.md, and 48h sprint plan.
+                Draw maze walls to watch A* &amp; Dijkstra search live, or race sorting algorithms head-to-head.
               </p>
               <Link to="/studio" className="btn btn-primary btn-sm w-full">
-                Open Launch Studio
+                Open Algorithm Arena
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </GlassCard>

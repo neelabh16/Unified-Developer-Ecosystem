@@ -191,7 +191,7 @@ export default function CommandPalette({ isOpen, onClose, onToggle }) {
       { label: 'Hackathons', to: '/hackathons' },
       { label: 'Squads', to: '/squads' },
       { label: 'Leaderboard', to: '/leaderboard' },
-      { label: 'Launch Studio (OG Card & README)', to: '/studio' },
+      { label: 'Algorithm Arena (Pathfinding & Sort)', to: '/studio' },
       { label: 'Portfolio Builder', to: '/portfolio' },
       ...(isAuthenticated ? [{ label: 'Codex', to: '/codex' }] : []),
     ];
