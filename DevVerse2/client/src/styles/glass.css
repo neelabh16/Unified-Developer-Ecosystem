@@ -233,11 +233,11 @@ html[data-theme='light'] .dock {
 .dock-links {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 4px;
+  justify-content: center;
+  gap: 8px;
   flex: 1;
   min-width: 0;
-  padding-inline: 6px;
+  padding-inline: 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
