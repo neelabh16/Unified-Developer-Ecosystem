@@ -44,7 +44,7 @@ export default function AuthLayout({ children }) {
           <div className="dock-actions">
             <Link to="/" className="dock-link">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Home</span>
+              <span className="hidden sm:inline">Home</span>
             </Link>
 
             <button
@@ -74,7 +74,14 @@ export default function AuthLayout({ children }) {
               to={isLogin ? `/signup${location.search}` : `/login${location.search}`}
               className="btn btn-sm btn-primary"
             >
-              {isLogin ? 'Create Account' : 'Sign In'}
+              {isLogin ? (
+                <>
+                  <span className="hidden sm:inline">Create Account</span>
+                  <span className="sm:hidden">Sign Up</span>
+                </>
+              ) : (
+                'Sign In'
+              )}
             </Link>
           </div>
         </nav>

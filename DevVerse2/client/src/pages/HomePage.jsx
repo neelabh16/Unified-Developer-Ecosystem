@@ -266,15 +266,17 @@ export default function HomePage() {
           <GitHubXRay defaultHandle={user?.github || 'neelabh16'} />
 
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-            <ContributionHeatmap
-              events={activityFeed}
-              title="Ecosystem Shipping Momentum"
-              weeks={22}
-            />
+            <div className="min-w-0">
+              <ContributionHeatmap
+                events={activityFeed}
+                title="Ecosystem Shipping Momentum"
+                weeks={22}
+              />
+            </div>
 
             {spotlightProject && (
-              <TiltCard>
-                <GlassCard className="flex h-full flex-col justify-between overflow-hidden p-6">
+              <TiltCard className="min-w-0">
+                <GlassCard className="flex h-full min-w-0 flex-col justify-between overflow-hidden p-6">
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <span className="eyebrow mb-0">

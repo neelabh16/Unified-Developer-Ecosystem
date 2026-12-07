@@ -161,7 +161,7 @@ export default function MainLayout({ children }) {
 
             <button
               type="button"
-              className="dock-icon-btn"
+              className="dock-icon-btn hidden sm:grid"
               onClick={() => setTerminalOpen(true)}
               aria-label="Open DevVerse OS Terminal"
               title="OS Terminal (Ctrl+`)"
@@ -245,7 +245,7 @@ export default function MainLayout({ children }) {
                 </Link>
                 <Link
                   to="/profile"
-                  className="dock-icon-btn"
+                  className="dock-icon-btn hidden sm:grid"
                   aria-label="Profile"
                   title="Profile"
                 >
@@ -256,7 +256,7 @@ export default function MainLayout({ children }) {
 
             <NavLink
               to="/settings"
-              className="dock-icon-btn"
+              className="dock-icon-btn hidden sm:grid"
               aria-label="Settings"
               title="Settings"
             >
