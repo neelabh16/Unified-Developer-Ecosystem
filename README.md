@@ -82,10 +82,11 @@ Modern developers are forced to fragment their online journey across multiple is
 
 ## ✨ Key Features & Capabilities
 
-### 1. 🎨 Interactive 3D & Kinetic Motion Frontend
+### 1. 🎨 Interactive 3D, Stack Fusion Lab & Kinetic Motion Frontend
+* **Stack Fusion Lab (`/studio`):** Interactive 2D physics reactor where builders throw and collide 14 tech stack orbs (Frontend, AI/ML, Systems, Cloud, Data, Crypto) to infinitely synthesize novel hackathon build concepts, 48h execution plans, novelty scores, and instant `Remix`, `Copy Pitch`, `Form Squad`, and `Hackathons` workflows.
 * **Global Three.js Scene (`AmbientThreeField`):** Persistent full-viewport WebGL wireframe sculpture (`IcosahedronGeometry`, `TorusKnotGeometry`, `TorusGeometry`, and 260-particle starfield) with scroll-driven flight across all routes, plus interactive `TechUniverse3D` and `AuthShowcase3D` canvases.
 * **Mascot Visor Site-Loading Curtain (`VisorIntroCurtain`):** Site-loading animation (`0% → 100%`) featuring a mascot-only cursor-tracked X-Ray visor canvas before smoothly lifting to reveal the home hero.
-* **Kinetic Motion & Developer OS Shell:** Velocity-reactive marquees, kinetic typography, magnetic CTAs, clip-path route transitions, scroll-progress telemetry HUD, global `Ctrl + K` Command Palette, and an interactive `InteractiveTerminal` (`$ devverse` CLI overlay).
+* **Kinetic Motion & Responsive Glassmorphism:** Velocity-reactive marquees, kinetic typography, magnetic CTAs, clip-path route transitions, scroll-progress telemetry HUD, foggy glassmorphism with distinct Light/Dark palettes, responsive mobile drawer, global `Ctrl + K` Command Palette, and an interactive `InteractiveTerminal` (`$ devverse` CLI overlay).
 
 ### 2. 🔍 Developer Intelligence & Verification
 * **Global GitHub Engineering X-Ray (`GitHubXRay`):** Live GitHub profile & repository analyzer surfacing Language DNA, top repositories, and live event pulse.
@@ -111,10 +112,10 @@ Modern developers are forced to fragment their online journey across multiple is
   * **Codex Contributor Gate:** Developers must accrue $\ge 200$ points to author documentation guides.
   * **Legend Tier Handle:** Developers must reach $\ge 600$ points to claim custom vanity usernames.
 
-### 6. 🤝 Hackathon Hub, Squads, Projects, Codex & Portfolios
-* **Live Hackathon Registry & Squad Builder:** Real-time participant counter, prize pool breakdowns, role-based teammate matching, and atomic squad hackathon enrollment.
-* **Project Showcase & The Codex:** Filterable project directory with upvoting, bookmarks, and discussion threads, plus a developer-curated Codex for production post-mortems and architectural guides.
-* **Tech Communities & Dynamic Portfolio:** Domain-specific channels (Web3, AI/ML, DevOps, UI/UX, Cloud) and a live portfolio editor.
+### 6. 🤝 Hackathon Hub, Squads, Auto-Thumbnails, Codex & Portfolios
+* **Synced Live Hackathon Registry & Squad Builder:** Real-time participant counter, unified live/upcoming/ended countdowns (`resolveHackathonStatus` + `useCountdown`), prize pool breakdowns, role-based teammate matching, and atomic squad hackathon enrollment.
+* **Project Showcase & Auto-Generated Thumbnails:** Filterable project directory with custom photo upload or automatic domain-matched SVG thumbnail generation tailored to each project's title, description, and category, alongside bespoke 3D product renders, upvoting, bookmarks, and discussion threads.
+* **The Codex, Tech Communities & Dynamic Portfolio:** Developer-curated Codex for production post-mortems and architectural guides, domain-specific channels (Web3, AI/ML, DevOps, UI/UX, Cloud), and a live portfolio editor.
 
 ---
 
@@ -148,7 +149,7 @@ Unified-Developer-Ecosystem/
 │   │   │   ├── components/            # 3D scenes, Motion, GitHubXRay, Passport, UI primitives
 │   │   │   ├── context/               # AuthContext, ThemeContext, ToastContext
 │   │   │   ├── layouts/               # MainLayout (Dock, HUD, 3D field, CommandPalette, Terminal)
-│   │   │   ├── pages/                 # 16 routed pages (Home, Explore, Project, Hackathons, Squads, Codex, etc.)
+│   │   │   ├── pages/                 # Routed pages (Home, Explore, Project, Hackathons, Squads, Studio, Codex, etc.)
 │   │   │   ├── tests/                 # 12 Vitest test suites (49 automated tests)
 │   │   │   ├── utils/                 # Validation, formatting, gamification, asset helpers
 │   │   │   ├── App.jsx                # Root router & providers
