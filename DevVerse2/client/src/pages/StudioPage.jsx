@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Atom,
+  Copy,
   Flame,
   Plus,
-  Rocket,
   RotateCcw,
   Sparkles,
+  Trophy,
+  Users,
   Wand2,
   Zap,
 } from 'lucide-react';
@@ -104,7 +106,6 @@ function createInitialBodies() {
 }
 
 export default function StudioPage() {
-  const navigate = useNavigate();
   const { theme } = useTheme();
   const { showToast } = useToast();
   const isLight = theme === 'light';
@@ -465,15 +466,15 @@ export default function StudioPage() {
 
   const displayedBuild = ignitedBuild || liveBuild;
 
-  const handleShipBuild = () => {
+  const handleCopyPitch = async () => {
     if (!displayedBuild) return;
-    const params = new URLSearchParams({
-      title: displayedBuild.title,
-      desc: displayedBuild.pitch,
-      category: displayedBuild.category,
-      tags: displayedBuild.tags.join(', '),
-    });
-    navigate(`/submit-project?${params.toString()}`);
+    const text = `${displayedBuild.title} (${displayedBuild.category})\n${displayedBuild.pitch}\nStack: ${displayedBuild.tags.join(', ')}`;
+    try {
+      await navigator.clipboard?.writeText(text);
+      showToast('Hackathon pitch copied to clipboard!', 'success');
+    } catch {
+      showToast('Could not copy automatically', 'error');
+    }
   };
 
   return (
@@ -490,8 +491,8 @@ export default function StudioPage() {
           </h1>
           <p className="lede">
             A real-time 2D physics playground: grab and throw tech orbs into the center Fusion
-            Reactor (or click <strong>Surprise Fuse</strong>) to synthesize a custom hackathon
-            project you can ship in 1 click.
+            Reactor (or click <strong>Surprise Fuse</strong>) to pitch a custom hackathon idea and
+            rally a squad around it.
           </p>
         </div>
 
@@ -642,15 +643,28 @@ export default function StudioPage() {
           </div>
 
           {displayedBuild && (
-            <Button
-              type="button"
-              variant="primary"
-              className="mt-5 w-full"
-              onClick={handleShipBuild}
-            >
-              <Rocket className="h-4 w-4" aria-hidden="true" />
-              Ship This Build (+25 XP)
-            </Button>
+            <div className="mt-5 space-y-2">
+              <div className="flex gap-2">
+                <Link to="/squads" className="btn btn-primary btn-sm flex-1">
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  Form Squad
+                </Link>
+                <Link to="/hackathons" className="btn btn-outline btn-sm flex-1">
+                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Hackathons
+                </Link>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={handleCopyPitch}
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy Hackathon Pitch
+              </Button>
+            </div>
           )}
         </GlassCard>
       </div>
