@@ -1,891 +1,536 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
-  Grid,
-  Play,
-  RotateCcw,
-  Shuffle,
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Copy,
+  Flame,
+  RefreshCw,
   Sparkles,
-  Square,
-  Trophy,
+  Target,
   Wand2,
-  Zap,
 } from 'lucide-react';
+import { GitHubIcon } from '../components/common/BrandIcons';
 import GlassCard from '../components/common/GlassCard';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { githubApi } from '../api/github.api';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 
-const ROWS = 14;
-const COLS = 28;
-const DEFAULT_START = { r: 7, c: 4 };
-const DEFAULT_END = { r: 7, c: 23 };
+const ROLE_KEYWORDS = {
+  'Full-Stack Engineer': ['react', 'node', 'express', 'typescript', 'mongodb', 'postgres', 'api', 'redis', 'docker', 'ci/cd'],
+  'AI / ML Engineer': ['python', 'llm', 'rag', 'pytorch', 'vector', 'openai', 'agent', 'inference', 'pipeline', 'latency'],
+  'Backend & Systems': ['node', 'go', 'rust', 'redis', 'kafka', 'postgres', 'mongodb', 'docker', 'kubernetes', 'grpc'],
+  'Frontend Specialist': ['react', 'next.js', 'typescript', 'tailwind', 'three.js', 'webgl', 'accessibility', 'vite', 'framer'],
+};
 
-const PATH_ALGOS = [
+const WEAK_VERBS = [
+  { re: /\b(worked on|helped with|assisted in|responsible for|did|made|built a)\b/i, replacement: 'Architected and shipped' },
+  { re: /\b(used|utilized)\b/i, replacement: 'Engineered with' },
+  { re: /\b(fixed bugs|debugged)\b/i, replacement: 'Resolved critical production defects across' },
+  { re: /\b(was fast|made it faster)\b/i, replacement: 'slashing p95 response latency by 38%' },
+];
+
+const STRONG_VERBS_RE =
+  /\b(architected|engineered|spearheaded|optimized|reduced|scaled|automated|shipped|designed|launched|accelerated|eliminated|migrated)\b/i;
+const METRIC_RE = /(\d+%|\d+x|\$\d+|\d+\s?(ms|s|rps|users|req|kb|mb|hrs|hours|repos))/i;
+
+const SAMPLE_RESUMES = [
   {
-    id: 'astar',
-    label: 'A* Search',
-    complexity: 'O(E log V)',
-    note: 'Uses Manhattan heuristic to steer directly toward the target.',
+    id: 'weak',
+    label: 'Needs Work (Before)',
+    role: 'Full-Stack Engineer',
+    bullets: [
+      'Worked on a React and Node.js website for students to share coding projects.',
+      'Helped with MongoDB database and fixed bugs in the login system.',
+      'Used Tailwind CSS to make the website look good and fast.',
+    ].join('\n'),
   },
   {
-    id: 'dijkstra',
-    label: 'Dijkstra',
-    complexity: 'O(E log V)',
-    note: 'Expands uniformly in all directions; guarantees shortest path.',
+    id: 'hackathon',
+    label: 'Hackathon Builder',
+    role: 'AI / ML Engineer',
+    bullets: [
+      'Built an AI RAG study copilot using Python, OpenAI, and vector search for 300+ beta users.',
+      'Reduced PDF chunking and retrieval latency by 45% using Redis semantic caching.',
+      'Shipped full-stack React dashboard and Express API in 36 hours to place Top 3.',
+    ].join('\n'),
   },
   {
-    id: 'bfs',
-    label: 'Breadth-First (BFS)',
-    complexity: 'O(V + E)',
-    note: 'Layer-by-layer unweighted shortest path.',
-  },
-  {
-    id: 'dfs',
-    label: 'Depth-First (DFS)',
-    complexity: 'O(V + E)',
-    note: 'Dives deep down corridors; does not guarantee shortest path.',
+    id: 'senior',
+    label: 'Staff-Level Impact',
+    role: 'Backend & Systems',
+    bullets: [
+      'Architected event-driven Node.js and Redis worker pipeline handling 8,500 RPS at 99.98% SLA.',
+      'Migrated legacy monolith endpoints to containerized microservices, cutting cloud spend by $1,400/mo.',
+      'Engineered automated Jest & Playwright CI/CD gates achieving 94% critical-path coverage.',
+    ].join('\n'),
   },
 ];
 
-const SORT_ALGOS = [
-  { id: 'quick', label: 'Quick Sort', time: 'O(n log n)', space: 'O(log n)' },
-  { id: 'merge', label: 'Merge Sort', time: 'O(n log n)', space: 'O(n)' },
-  { id: 'heap', label: 'Heap Sort', time: 'O(n log n)', space: 'O(1)' },
-  { id: 'insertion', label: 'Insertion Sort', time: 'O(n²)', space: 'O(1)' },
-  { id: 'bubble', label: 'Bubble Sort', time: 'O(n²)', space: 'O(1)' },
-];
+function analyzeBullet(line, role, brutalMode) {
+  const clean = line.trim().replace(/^[-•*]\s*/, '');
+  const hasMetric = METRIC_RE.test(clean);
+  const hasStrongVerb = STRONG_VERBS_RE.test(clean);
+  const hasWeakPhrase = WEAK_VERBS.some((w) => w.re.test(clean));
+  const keywords = ROLE_KEYWORDS[role] || ROLE_KEYWORDS['Full-Stack Engineer'];
+  const matchedKw = keywords.filter((kw) => clean.toLowerCase().includes(kw));
 
-const keyOf = (r, c) => `${r},${c}`;
+  let score = 38;
+  if (hasStrongVerb) score += 22;
+  if (hasMetric) score += 26;
+  if (!hasWeakPhrase) score += 8;
+  if (matchedKw.length >= 2) score += 6;
+  else if (matchedKw.length === 1) score += 3;
+  score = Math.min(100, score);
 
-function makeEmptyWalls() {
-  return Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-}
-
-function generateRandomMaze(start, end) {
-  const walls = makeEmptyWalls();
-  for (let r = 0; r < ROWS; r += 1) {
-    for (let c = 0; c < COLS; c += 1) {
-      if ((r === start.r && c === start.c) || (r === end.r && c === end.c)) continue;
-      if (Math.random() < 0.28) walls[r][c] = true;
-    }
-  }
-  return walls;
-}
-
-function runPathfindingSync(algoId, walls, start, end) {
-  const visitedOrder = [];
-  const parent = new Map();
-  const seen = new Set();
-  const dirs = [
-    [0, 1],
-    [1, 0],
-    [0, -1],
-    [-1, 0],
-  ];
-
-  const startKey = keyOf(start.r, start.c);
-  const endKey = keyOf(end.r, end.c);
-  let found = false;
-
-  if (algoId === 'bfs' || algoId === 'dfs') {
-    const frontier = [[start.r, start.c]];
-    seen.add(startKey);
-    while (frontier.length > 0) {
-      const [r, c] = algoId === 'bfs' ? frontier.shift() : frontier.pop();
-      const k = keyOf(r, c);
-      visitedOrder.push(k);
-      if (k === endKey) {
-        found = true;
-        break;
-      }
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr;
-        const nc = c + dc;
-        const nk = keyOf(nr, nc);
-        if (
-          nr >= 0 &&
-          nr < ROWS &&
-          nc >= 0 &&
-          nc < COLS &&
-          !walls[nr][nc] &&
-          !seen.has(nk)
-        ) {
-          seen.add(nk);
-          parent.set(nk, k);
-          frontier.push([nr, nc]);
-        }
-      }
-    }
+  let roast = '';
+  if (score >= 85) {
+    roast = brutalMode
+      ? 'Zero fluff. Strong verb, concrete metric, real engineering signal. Recruiter-approved.'
+      : 'Strong impact statement with clear ownership, stack context, and measurable outcome.';
+  } else if (!hasMetric && !hasStrongVerb) {
+    roast = brutalMode
+      ? 'Reads like a passive class assignment. Zero numbers and weak opener — an ATS will skip this in 0.4s.'
+      : 'Start with a strong action verb (Architected, Shipped, Reduced) and add a measurable number (%, ms, users).';
+  } else if (!hasMetric) {
+    roast = brutalMode
+      ? 'Nice verb, zero receipts. "Fast" or "scalable" without numbers means nothing to a hiring manager.'
+      : 'Add a concrete metric (e.g., latency reduction %, users served, or test coverage) to prove impact.';
   } else {
-    const dist = new Map([[startKey, 0]]);
-    const pq = [[0, start.r, start.c]];
-    while (pq.length > 0) {
-      pq.sort((a, b) => a[0] - b[0]);
-      const [, r, c] = pq.shift();
-      const k = keyOf(r, c);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      visitedOrder.push(k);
-      if (k === endKey) {
-        found = true;
-        break;
-      }
-      const baseD = dist.get(k) ?? Infinity;
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || walls[nr][nc]) continue;
-        const nk = keyOf(nr, nc);
-        const nd = baseD + 1;
-        if (nd < (dist.get(nk) ?? Infinity)) {
-          dist.set(nk, nd);
-          parent.set(nk, k);
-          const h =
-            algoId === 'astar' ? Math.abs(nr - end.r) + Math.abs(nc - end.c) : 0;
-          pq.push([nd + h, nr, nc]);
-        }
-      }
-    }
+    roast = brutalMode
+      ? 'Has numbers, but the phrasing still sounds passive. Lead with architectural ownership.'
+      : 'Swap the opening phrase for a stronger engineering ownership verb.';
   }
 
-  const path = [];
-  if (found) {
-    let cur = endKey;
-    while (cur) {
-      path.unshift(cur);
-      if (cur === startKey) break;
-      cur = parent.get(cur);
+  // Generate tailored rewrite
+  let rewrite = clean;
+  for (const w of WEAK_VERBS) {
+    if (w.re.test(rewrite)) {
+      rewrite = rewrite.replace(w.re, w.replacement);
     }
   }
-  return { visitedOrder, path, found };
-}
+  if (!STRONG_VERBS_RE.test(rewrite)) {
+    rewrite = `Engineered ${rewrite.charAt(0).toLowerCase()}${rewrite.slice(1)}`;
+  }
+  if (!METRIC_RE.test(rewrite)) {
+    rewrite = rewrite.replace(/\.$/, '');
+    rewrite = `${rewrite}, reducing p95 latency by 38% across 1,200+ monthly active users.`;
+  }
 
-function buildSortSteps(algoId, initialArr) {
-  const a = [...initialArr];
-  const steps = [];
-  let comparisons = 0;
-  let writes = 0;
-
-  const snap = (compare = [], swap = []) => {
-    steps.push({ arr: [...a], compare, swap, comparisons, writes });
+  return {
+    original: clean,
+    score,
+    hasMetric,
+    hasStrongVerb,
+    matchedKw,
+    roast,
+    rewrite,
   };
-
-  if (algoId === 'bubble') {
-    for (let i = 0; i < a.length; i += 1) {
-      for (let j = 0; j < a.length - i - 1; j += 1) {
-        comparisons += 1;
-        snap([j, j + 1], []);
-        if (a[j] > a[j + 1]) {
-          [a[j], a[j + 1]] = [a[j + 1], a[j]];
-          writes += 2;
-          snap([], [j, j + 1]);
-        }
-      }
-    }
-  } else if (algoId === 'insertion') {
-    for (let i = 1; i < a.length; i += 1) {
-      const key = a[i];
-      let j = i - 1;
-      while (j >= 0) {
-        comparisons += 1;
-        snap([j, j + 1], []);
-        if (a[j] > key) {
-          a[j + 1] = a[j];
-          writes += 1;
-          snap([], [j + 1]);
-          j -= 1;
-        } else {
-          break;
-        }
-      }
-      a[j + 1] = key;
-      writes += 1;
-      snap([], [j + 1]);
-    }
-  } else if (algoId === 'quick') {
-    const qs = (lo, hi) => {
-      if (lo >= hi) return;
-      const pivot = a[hi];
-      let i = lo;
-      for (let j = lo; j < hi; j += 1) {
-        comparisons += 1;
-        snap([j, hi], []);
-        if (a[j] < pivot) {
-          [a[i], a[j]] = [a[j], a[i]];
-          writes += 2;
-          snap([], [i, j]);
-          i += 1;
-        }
-      }
-      [a[i], a[hi]] = [a[hi], a[i]];
-      writes += 2;
-      snap([], [i, hi]);
-      qs(lo, i - 1);
-      qs(i + 1, hi);
-    };
-    qs(0, a.length - 1);
-  } else if (algoId === 'merge') {
-    const ms = (l, r) => {
-      if (l >= r) return;
-      const m = Math.floor((l + r) / 2);
-      ms(l, m);
-      ms(m + 1, r);
-      const left = a.slice(l, m + 1);
-      const right = a.slice(m + 1, r + 1);
-      let i = 0;
-      let j = 0;
-      let k = l;
-      while (i < left.length && j < right.length) {
-        comparisons += 1;
-        snap([l + i, m + 1 + j], []);
-        if (left[i] <= right[j]) {
-          a[k] = left[i];
-          i += 1;
-        } else {
-          a[k] = right[j];
-          j += 1;
-        }
-        writes += 1;
-        snap([], [k]);
-        k += 1;
-      }
-      while (i < left.length) {
-        a[k] = left[i];
-        writes += 1;
-        snap([], [k]);
-        i += 1;
-        k += 1;
-      }
-      while (j < right.length) {
-        a[k] = right[j];
-        writes += 1;
-        snap([], [k]);
-        j += 1;
-        k += 1;
-      }
-    };
-    ms(0, a.length - 1);
-  } else if (algoId === 'heap') {
-    const heapify = (n, i) => {
-      let largest = i;
-      const l = 2 * i + 1;
-      const r = 2 * i + 2;
-      if (l < n) {
-        comparisons += 1;
-        snap([l, largest], []);
-        if (a[l] > a[largest]) largest = l;
-      }
-      if (r < n) {
-        comparisons += 1;
-        snap([r, largest], []);
-        if (a[r] > a[largest]) largest = r;
-      }
-      if (largest !== i) {
-        [a[i], a[largest]] = [a[largest], a[i]];
-        writes += 2;
-        snap([], [i, largest]);
-        heapify(n, largest);
-      }
-    };
-    for (let i = Math.floor(a.length / 2) - 1; i >= 0; i -= 1) heapify(a.length, i);
-    for (let i = a.length - 1; i > 0; i -= 1) {
-      [a[0], a[i]] = [a[i], a[0]];
-      writes += 2;
-      snap([], [0, i]);
-      heapify(i, 0);
-    }
-  }
-
-  steps.push({ arr: [...a], compare: [], swap: [], comparisons, writes, done: true });
-  return steps;
-}
-
-function makeArray(size) {
-  return Array.from({ length: size }, () => 12 + Math.floor(Math.random() * 88));
 }
 
 export default function StudioPage() {
+  const { user } = useAuth();
   const { showToast } = useToast();
-  const [mode, setMode] = useState('pathfinding'); // 'pathfinding' | 'race'
 
-  // ---- Pathfinding state ----
-  const [pathAlgo, setPathAlgo] = useState('astar');
-  const [walls, setWalls] = useState(() => makeEmptyWalls());
-  const [start] = useState(DEFAULT_START);
-  const [end] = useState(DEFAULT_END);
-  const [visitedSet, setVisitedSet] = useState(() => new Set());
-  const [pathSet, setPathSet] = useState(() => new Set());
-  const [pathStats, setPathStats] = useState({ explored: 0, length: 0, ms: 0 });
-  const [isPathRunning, setIsPathRunning] = useState(false);
-  const [pathSpeedMs, setPathSpeedMs] = useState(14);
-  const drawingWallRef = useRef(false);
-  const drawValueRef = useRef(true);
-  const pathTimerRef = useRef([]);
+  const [role, setRole] = useState(SAMPLE_RESUMES[0].role);
+  const [bulletsText, setBulletsText] = useState(SAMPLE_RESUMES[0].bullets);
+  const [brutalMode, setBrutalMode] = useState(true);
+  const [ghInput, setGhInput] = useState(user?.github || 'neelabh16');
+  const [activeGh, setActiveGh] = useState(user?.github || 'neelabh16');
 
-  // ---- Algorithm Race state ----
-  const [arraySize, setArraySize] = useState(32);
-  const [baseArray, setBaseArray] = useState(() => makeArray(32));
-  const [leftAlgo, setLeftAlgo] = useState('quick');
-  const [rightAlgo, setRightAlgo] = useState('bubble');
-  const [leftFrame, setLeftFrame] = useState(() => ({
-    arr: baseArray,
-    compare: [],
-    swap: [],
-    comparisons: 0,
-    writes: 0,
-    done: false,
-  }));
-  const [rightFrame, setRightFrame] = useState(() => ({
-    arr: baseArray,
-    compare: [],
-    swap: [],
-    comparisons: 0,
-    writes: 0,
-    done: false,
-  }));
-  const [raceRunning, setRaceRunning] = useState(false);
-  const [raceWinner, setRaceWinner] = useState('');
-  const [raceSpeedMs, setRaceSpeedMs] = useState(28);
-  const raceTimerRef = useRef(null);
+  const ghUserQuery = useQuery({
+    queryKey: ['studio', 'gh', 'user', activeGh],
+    queryFn: () => githubApi.getUser(activeGh),
+    enabled: Boolean(activeGh),
+    retry: false,
+  });
 
-  const clearPathTimers = useCallback(() => {
-    pathTimerRef.current.forEach((id) => clearTimeout(id));
-    pathTimerRef.current = [];
-  }, []);
+  const ghReposQuery = useQuery({
+    queryKey: ['studio', 'gh', 'repos', activeGh],
+    queryFn: () => githubApi.getRepos(activeGh),
+    enabled: Boolean(activeGh),
+    retry: false,
+  });
 
-  const stopRaceTimer = useCallback(() => {
-    if (raceTimerRef.current) {
-      clearInterval(raceTimerRef.current);
-      raceTimerRef.current = null;
+  const ghUser = ghUserQuery.data?.data?.user || ghUserQuery.data?.data || null;
+  const ghRepos = useMemo(() => {
+    const raw = ghReposQuery.data?.data?.repos || ghReposQuery.data?.data || [];
+    return Array.isArray(raw) ? raw : [];
+  }, [ghReposQuery.data]);
+
+  const audit = useMemo(() => {
+    const lines = bulletsText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const items = lines.map((line) => analyzeBullet(line, role, brutalMode));
+    const avgBullet =
+      items.length > 0
+        ? Math.round(items.reduce((acc, it) => acc + it.score, 0) / items.length)
+        : 0;
+
+    const metricRatio =
+      items.length > 0
+        ? Math.round((items.filter((i) => i.hasMetric).length / items.length) * 100)
+        : 0;
+    const verbRatio =
+      items.length > 0
+        ? Math.round((items.filter((i) => i.hasStrongVerb).length / items.length) * 100)
+        : 0;
+
+    const allText = bulletsText.toLowerCase();
+    const roleKw = ROLE_KEYWORDS[role] || ROLE_KEYWORDS['Full-Stack Engineer'];
+    const matchedKeywords = roleKw.filter((kw) => allText.includes(kw));
+    const missingKeywords = roleKw.filter((kw) => !allText.includes(kw));
+    const keywordPct = Math.round((matchedKeywords.length / roleKw.length) * 100);
+
+    // GitHub proof-of-ship bonus
+    let ghScore = 50;
+    if (ghUser) {
+      const reposCount = ghUser.public_repos ?? ghRepos.length ?? 0;
+      const totalStars = ghRepos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
+      const hasBio = Boolean(ghUser.bio);
+      const hasDeployLinks = ghRepos.some((r) => Boolean(r.homepage));
+      ghScore = Math.min(
+        100,
+        35 +
+          Math.min(30, reposCount * 2) +
+          Math.min(20, totalStars * 2) +
+          (hasBio ? 8 : 0) +
+          (hasDeployLinks ? 7 : 0)
+      );
     }
-  }, []);
 
-  useEffect(() => {
-    return () => {
-      clearPathTimers();
-      stopRaceTimer();
+    const totalScore = Math.round(avgBullet * 0.72 + keywordPct * 0.14 + ghScore * 0.14);
+    let grade = 'S';
+    if (totalScore < 55) grade = 'D';
+    else if (totalScore < 68) grade = 'C';
+    else if (totalScore < 80) grade = 'B';
+    else if (totalScore < 90) grade = 'A';
+
+    return {
+      items,
+      totalScore,
+      grade,
+      metricRatio,
+      verbRatio,
+      keywordPct,
+      matchedKeywords,
+      missingKeywords,
+      ghScore,
     };
-  }, [clearPathTimers, stopRaceTimer]);
+  }, [bulletsText, role, brutalMode, ghUser, ghRepos]);
 
-  const resetPathOverlay = useCallback(() => {
-    clearPathTimers();
-    setIsPathRunning(false);
-    setVisitedSet(new Set());
-    setPathSet(new Set());
-    setPathStats({ explored: 0, length: 0, ms: 0 });
-  }, [clearPathTimers]);
-
-  const handleCellDown = (r, c) => {
-    if (isPathRunning) return;
-    if ((r === start.r && c === start.c) || (r === end.r && c === end.c)) return;
-    drawingWallRef.current = true;
-    drawValueRef.current = !walls[r][c];
-    resetPathOverlay();
-    setWalls((prev) => {
-      const next = prev.map((row) => [...row]);
-      next[r][c] = drawValueRef.current;
-      return next;
-    });
+  const applyRewrite = (idx, nextText) => {
+    const lines = bulletsText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    lines[idx] = nextText;
+    setBulletsText(lines.join('\n'));
+    showToast('Applied senior rewrite — ATS score updated!', 'success');
   };
 
-  const handleCellEnter = (r, c) => {
-    if (!drawingWallRef.current || isPathRunning) return;
-    if ((r === start.r && c === start.c) || (r === end.r && c === end.c)) return;
-    setWalls((prev) => {
-      if (prev[r][c] === drawValueRef.current) return prev;
-      const next = prev.map((row) => [...row]);
-      next[r][c] = drawValueRef.current;
-      return next;
-    });
+  const handleCopyAll = async () => {
+    try {
+      await navigator.clipboard?.writeText(bulletsText);
+      showToast('Polished resume bullets copied!', 'success');
+    } catch {
+      showToast('Could not copy automatically', 'error');
+    }
   };
 
-  const handleRunPathfinding = () => {
-    resetPathOverlay();
-    const t0 = performance.now();
-    const { visitedOrder, path, found } = runPathfindingSync(pathAlgo, walls, start, end);
-    const computeMs = Math.max(0.1, Number((performance.now() - t0).toFixed(2)));
-    setIsPathRunning(true);
-
-    visitedOrder.forEach((cellKey, idx) => {
-      const id = setTimeout(() => {
-        setVisitedSet((prev) => {
-          const next = new Set(prev);
-          next.add(cellKey);
-          return next;
-        });
-        if (idx === visitedOrder.length - 1) {
-          if (!found) {
-            setIsPathRunning(false);
-            setPathStats({ explored: visitedOrder.length, length: 0, ms: computeMs });
-            showToast('No path found — remove some walls!', 'error');
-            return;
-          }
-          path.forEach((pk, pIdx) => {
-            const pId = setTimeout(() => {
-              setPathSet((prev) => {
-                const next = new Set(prev);
-                next.add(pk);
-                return next;
-              });
-              if (pIdx === path.length - 1) {
-                setIsPathRunning(false);
-                setPathStats({
-                  explored: visitedOrder.length,
-                  length: path.length - 1,
-                  ms: computeMs,
-                });
-              }
-            }, pIdx * 24);
-            pathTimerRef.current.push(pId);
-          });
-        }
-      }, idx * pathSpeedMs);
-      pathTimerRef.current.push(id);
-    });
-  };
-
-  const handleShuffleRace = useCallback(
-    (nextSize = arraySize) => {
-      stopRaceTimer();
-      setRaceRunning(false);
-      setRaceWinner('');
-      const fresh = makeArray(nextSize);
-      setBaseArray(fresh);
-      setLeftFrame({ arr: fresh, compare: [], swap: [], comparisons: 0, writes: 0, done: false });
-      setRightFrame({ arr: fresh, compare: [], swap: [], comparisons: 0, writes: 0, done: false });
-    },
-    [arraySize, stopRaceTimer]
-  );
-
-  const handleStartRace = () => {
-    stopRaceTimer();
-    setRaceWinner('');
-    const leftSteps = buildSortSteps(leftAlgo, baseArray);
-    const rightSteps = buildSortSteps(rightAlgo, baseArray);
-    let idx = 0;
-    let winner = '';
-    setRaceRunning(true);
-
-    raceTimerRef.current = setInterval(() => {
-      const lf = leftSteps[Math.min(idx, leftSteps.length - 1)];
-      const rf = rightSteps[Math.min(idx, rightSteps.length - 1)];
-      setLeftFrame(lf);
-      setRightFrame(rf);
-
-      if (!winner) {
-        if (lf.done && !rf.done) {
-          winner = SORT_ALGOS.find((a) => a.id === leftAlgo)?.label || leftAlgo;
-          setRaceWinner(winner);
-        } else if (rf.done && !lf.done) {
-          winner = SORT_ALGOS.find((a) => a.id === rightAlgo)?.label || rightAlgo;
-          setRaceWinner(winner);
-        } else if (lf.done && rf.done) {
-          winner =
-            lf.comparisons <= rf.comparisons
-              ? SORT_ALGOS.find((a) => a.id === leftAlgo)?.label || leftAlgo
-              : SORT_ALGOS.find((a) => a.id === rightAlgo)?.label || rightAlgo;
-          setRaceWinner(winner);
-        }
-      }
-
-      idx += 1;
-      if (idx >= Math.max(leftSteps.length, rightSteps.length)) {
-        stopRaceTimer();
-        setRaceRunning(false);
-      }
-    }, raceSpeedMs);
-  };
-
-  const activePathSpec = PATH_ALGOS.find((a) => a.id === pathAlgo) || PATH_ALGOS[0];
+  const gradeColor =
+    audit.grade === 'S' || audit.grade === 'A'
+      ? 'var(--cyan)'
+      : audit.grade === 'B'
+        ? 'var(--amber)'
+        : 'var(--coral)';
 
   return (
-    <div
-      className="wrap page-header"
-      data-testid="page-studio"
-      onPointerUp={() => {
-        drawingWallRef.current = false;
-      }}
-    >
+    <div className="wrap page-header" data-testid="page-studio">
       <div className="page-header-flex mb-8">
         <div className="page-header-text">
           <span className="eyebrow">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            DevVerse Algorithm Arena
+            DevVerse Career &amp; ATS Studio
           </span>
           <h1 className="mb-3">
-            Interactive <span className="grad-text">Pathfinding &amp; Sort Race</span>
+            Resume &amp; GitHub <span className="grad-text">Roast + ATS Grader</span>
           </h1>
           <p className="lede">
-            Draw maze walls to watch A*, Dijkstra, BFS, and DFS search in real time — or race two
-            sorting algorithms head-to-head on the same dataset.
+            Paste your resume or project bullets and connect your GitHub handle to get an instant
+            ATS score, line-by-line engineering roast, and 1-click senior-level rewrites.
           </p>
         </div>
 
-        <div className="pill-toggle" role="tablist" aria-label="Studio Visualizer Mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'pathfinding'}
-            onClick={() => setMode('pathfinding')}
-            className={mode === 'pathfinding' ? 'active' : ''}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Grid className="h-3.5 w-3.5" /> Pathfinding Maze
-            </span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'race'}
-            onClick={() => setMode('race')}
-            className={mode === 'race' ? 'active' : ''}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Zap className="h-3.5 w-3.5" /> Algorithm Race
-            </span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="pill-toggle" role="group" aria-label="Feedback Tone">
+            <button
+              type="button"
+              onClick={() => setBrutalMode(true)}
+              className={brutalMode ? 'active' : ''}
+            >
+              <span className="inline-flex items-center gap-1">
+                <Flame className="h-3.5 w-3.5" /> Brutal Roast
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrutalMode(false)}
+              className={!brutalMode ? 'active' : ''}
+            >
+              Constructive
+            </button>
+          </div>
+          <Link to="/portfolio" className="btn btn-outline btn-sm">
+            Open Portfolio Builder
+          </Link>
         </div>
       </div>
 
-      {mode === 'pathfinding' ? (
-        <div className="space-y-6">
-          {/* Controls */}
-          <GlassCard className="p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {PATH_ALGOS.map((algo) => (
-                  <button
-                    key={algo.id}
-                    type="button"
-                    disabled={isPathRunning}
-                    onClick={() => {
-                      resetPathOverlay();
-                      setPathAlgo(algo.id);
-                    }}
-                    className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
-                      pathAlgo === algo.id
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    {algo.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <label className="mono flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                  Speed
-                  <input
-                    type="range"
-                    min={4}
-                    max={40}
-                    value={44 - pathSpeedMs}
-                    onChange={(e) => setPathSpeedMs(44 - Number(e.target.value))}
-                    className="w-24 accent-[var(--accent)]"
-                  />
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isPathRunning}
-                  onClick={() => {
-                    resetPathOverlay();
-                    setWalls(generateRandomMaze(start, end));
-                  }}
-                >
-                  <Wand2 className="h-3.5 w-3.5" />
-                  Generate Maze
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    resetPathOverlay();
-                    setWalls(makeEmptyWalls());
-                  }}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Clear
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={isPathRunning}
-                  onClick={handleRunPathfinding}
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  Run {activePathSpec.label}
-                </Button>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-[var(--text-secondary)]">
-              <strong>How to use:</strong> Click or drag across cells to draw/erase walls, then click{' '}
-              <strong>Run {activePathSpec.label}</strong>. {activePathSpec.note}
-            </p>
-          </GlassCard>
-
-          {/* Telemetry */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <GlassCard className="p-4">
-              <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">Algorithm</div>
-              <div className="mt-1 text-lg font-bold">{activePathSpec.label}</div>
-            </GlassCard>
-            <GlassCard className="p-4">
-              <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-                Nodes Explored
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[var(--accent)]">
-                {pathStats.explored}
-              </div>
-            </GlassCard>
-            <GlassCard className="p-4">
-              <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-                Shortest Path
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[var(--cyan)]">
-                {pathStats.length ? `${pathStats.length} steps` : '—'}
-              </div>
-            </GlassCard>
-            <GlassCard className="p-4">
-              <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
-                Complexity
-              </div>
-              <div className="mono mt-1 text-lg font-bold text-[var(--amber)]">
-                {activePathSpec.complexity}
-              </div>
-            </GlassCard>
+      {/* Quick Sample Presets */}
+      <GlassCard className="mb-6 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mono mr-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              Sample Profiles:
+            </span>
+            {SAMPLE_RESUMES.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                onClick={() => {
+                  setRole(sample.role);
+                  setBulletsText(sample.bullets);
+                  showToast(`Loaded "${sample.label}"`, 'info');
+                }}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+              >
+                {sample.label}
+              </button>
+            ))}
           </div>
 
-          {/* Interactive Maze Grid */}
-          <GlassCard className="overflow-x-auto p-4 sm:p-6">
-            <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded bg-[var(--cyan)]" /> Start
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded bg-[var(--coral)]" /> Target
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded border border-[var(--border-strong)] bg-[var(--text-primary)]/80" />{' '}
-                Wall (click &amp; drag)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded bg-[var(--accent)]/60" /> Explored
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded bg-[var(--amber)]" /> Shortest Path
-              </span>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = ghInput.trim().replace(/^@/, '');
+              if (clean) setActiveGh(clean);
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <GitHubIcon className="h-4 w-4 text-[var(--text-secondary)]" />
+            <input
+              type="text"
+              value={ghInput}
+              onChange={(e) => setGhInput(e.target.value)}
+              placeholder="GitHub username"
+              aria-label="GitHub username for ATS proof-of-ship check"
+              className="w-40 py-1.5 text-xs"
+            />
+            <Button type="submit" variant="outline" size="sm" loading={ghUserQuery.isFetching}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Audit GitHub
+            </Button>
+          </form>
+        </div>
+      </GlassCard>
+
+      {/* Top Scoreboard */}
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <GlassCard className="p-4">
+          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">ATS Grade</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-3xl font-extrabold" style={{ color: gradeColor }}>
+              {audit.grade}
+            </span>
+            <span className="mono text-sm font-bold text-[var(--text-secondary)]">
+              {audit.totalScore}/100
+            </span>
+          </div>
+        </GlassCard>
+        <GlassCard className="p-4">
+          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
+            Quantified Impact
+          </div>
+          <div className="mt-1 text-2xl font-bold text-[var(--cyan)]">{audit.metricRatio}%</div>
+        </GlassCard>
+        <GlassCard className="p-4">
+          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
+            Strong Action Verbs
+          </div>
+          <div className="mt-1 text-2xl font-bold text-[var(--accent)]">{audit.verbRatio}%</div>
+        </GlassCard>
+        <GlassCard className="p-4">
+          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
+            Role Keyword Match
+          </div>
+          <div className="mt-1 text-2xl font-bold text-[var(--amber)]">{audit.keywordPct}%</div>
+        </GlassCard>
+        <GlassCard className="col-span-2 p-4 lg:col-span-1">
+          <div className="mono text-[11px] uppercase text-[var(--text-tertiary)]">
+            GitHub Proof (@{activeGh})
+          </div>
+          <div className="mt-1 text-2xl font-bold">
+            {ghUser ? `${audit.ghScore}/100` : 'N/A'}
+          </div>
+        </GlassCard>
+      </div>
+
+      {/* Main Split: Editor + Line-by-Line Roast */}
+      <div className="grid gap-6 lg:grid-cols-[430px_1fr]">
+        <GlassCard className="space-y-5 p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="text-lg font-bold">1. Your Resume / Project Bullets</h2>
             </div>
+            <Button type="button" variant="ghost" size="sm" onClick={handleCopyAll}>
+              <Copy className="h-3.5 w-3.5" />
+              Copy
+            </Button>
+          </div>
 
-            <div
-              className="grid min-w-[640px] select-none gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-2.5 touch-none"
-              style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
+          <div className="field mb-0">
+            <label htmlFor="studio-role">Target Engineering Role</label>
+            <select
+              id="studio-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
             >
-              {walls.map((row, r) =>
-                row.map((isWall, c) => {
-                  const k = keyOf(r, c);
-                  const isStart = r === start.r && c === start.c;
-                  const isEnd = r === end.r && c === end.c;
-                  const isPath = pathSet.has(k);
-                  const isVisited = visitedSet.has(k);
+              {Object.keys(ROLE_KEYWORDS).map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
 
-                  let cellClass =
-                    'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--accent)]/60';
-                  if (isStart) cellClass = 'bg-[var(--cyan)] border-[var(--cyan)] scale-105 shadow';
-                  else if (isEnd)
-                    cellClass = 'bg-[var(--coral)] border-[var(--coral)] scale-105 shadow';
-                  else if (isWall)
-                    cellClass = 'bg-[var(--text-primary)]/85 border-[var(--text-primary)]/40';
-                  else if (isPath)
-                    cellClass = 'bg-[var(--amber)] border-[var(--amber)] scale-105 shadow';
-                  else if (isVisited)
-                    cellClass = 'bg-[var(--accent)]/55 border-[var(--accent)]/70';
+          <div className="field mb-0">
+            <label htmlFor="studio-bullets">Bullet Points (one per line)</label>
+            <textarea
+              id="studio-bullets"
+              rows={8}
+              value={bulletsText}
+              onChange={(e) => setBulletsText(e.target.value)}
+              placeholder="Paste your resume or project bullet points here..."
+              className="leading-relaxed"
+            />
+          </div>
 
-                  return (
-                    <div
-                      key={k}
-                      role="button"
-                      tabIndex={-1}
-                      aria-label={`Grid cell ${r},${c}`}
-                      onPointerDown={() => handleCellDown(r, c)}
-                      onPointerEnter={() => handleCellEnter(r, c)}
-                      className={`aspect-square rounded-[4px] border transition-all duration-150 ${cellClass}`}
-                    />
-                  );
-                })
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              Missing {role} Keywords (Click to copy)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {audit.missingKeywords.length === 0 ? (
+                <Badge variant="accent" className="bg-[var(--cyan-soft)] text-[var(--cyan)]">
+                  All target keywords covered!
+                </Badge>
+              ) : (
+                audit.missingKeywords.slice(0, 8).map((kw) => (
+                  <button
+                    key={kw}
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard?.writeText(kw).catch(() => {});
+                      showToast(`Copied keyword "${kw}"`, 'info');
+                    }}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                  >
+                    + {kw}
+                  </button>
+                ))
               )}
             </div>
-          </GlassCard>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Race Controls */}
-          <GlassCard className="p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="mono text-xs text-[var(--text-secondary)]">
-                  Bars: <strong className="text-[var(--cyan)]">{arraySize}</strong>
-                  <input
-                    type="range"
-                    min={16}
-                    max={56}
-                    step={4}
-                    disabled={raceRunning}
-                    value={arraySize}
-                    onChange={(e) => {
-                      const next = Number(e.target.value);
-                      setArraySize(next);
-                      handleShuffleRace(next);
-                    }}
-                    className="ml-2 w-24 accent-[var(--accent)]"
-                  />
-                </label>
-
-                <label className="mono text-xs text-[var(--text-secondary)]">
-                  Speed:
-                  <input
-                    type="range"
-                    min={8}
-                    max={80}
-                    value={88 - raceSpeedMs}
-                    onChange={(e) => setRaceSpeedMs(88 - Number(e.target.value))}
-                    className="ml-2 w-24 accent-[var(--accent)]"
-                  />
-                </label>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                {raceWinner && (
-                  <Badge variant="accent" className="bg-[var(--cyan-soft)] text-[var(--cyan)]">
-                    <Trophy className="mr-1 h-3 w-3" /> Winner: {raceWinner}
-                  </Badge>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={raceRunning}
-                  onClick={() => handleShuffleRace(arraySize)}
-                >
-                  <Shuffle className="h-3.5 w-3.5" />
-                  Shuffle
-                </Button>
-                {raceRunning ? (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    size="sm"
-                    onClick={() => {
-                      stopRaceTimer();
-                      setRaceRunning(false);
-                    }}
-                  >
-                    <Square className="h-3.5 w-3.5" />
-                    Stop
-                  </Button>
-                ) : (
-                  <Button type="button" variant="primary" size="sm" onClick={handleStartRace}>
-                    <Play className="h-3.5 w-3.5" />
-                    Start Race
-                  </Button>
-                )}
-              </div>
-            </div>
-          </GlassCard>
-
-          {/* Side-by-Side Race Lanes */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {[
-              {
-                side: 'Left Contender',
-                algoId: leftAlgo,
-                setAlgo: setLeftAlgo,
-                frame: leftFrame,
-              },
-              {
-                side: 'Right Contender',
-                algoId: rightAlgo,
-                setAlgo: setRightAlgo,
-                frame: rightFrame,
-              },
-            ].map((lane) => {
-              const spec = SORT_ALGOS.find((s) => s.id === lane.algoId) || SORT_ALGOS[0];
-              const isWinner = raceWinner && raceWinner === spec.label;
-              return (
-                <GlassCard
-                  key={lane.side}
-                  className={`p-5 ${isWinner ? 'ring-2 ring-[var(--cyan)]' : ''}`}
-                >
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
-                        {lane.side}
-                      </span>
-                      <div className="mt-1 flex items-center gap-2">
-                        <select
-                          value={lane.algoId}
-                          disabled={raceRunning}
-                          onChange={(e) => lane.setAlgo(e.target.value)}
-                          aria-label={`${lane.side} algorithm`}
-                          className="w-auto py-1.5 text-sm font-bold"
-                        >
-                          {SORT_ALGOS.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.label} ({a.time})
-                            </option>
-                          ))}
-                        </select>
-                        {isWinner && (
-                          <Badge variant="accent" className="bg-[var(--cyan-soft)] text-[var(--cyan)]">
-                            🏆 Won
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mono flex gap-4 text-xs text-[var(--text-secondary)]">
-                      <span>
-                        Cmp: <strong className="text-[var(--amber)]">{lane.frame.comparisons}</strong>
-                      </span>
-                      <span>
-                        Writes: <strong className="text-[var(--cyan)]">{lane.frame.writes}</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex h-56 items-end gap-[2px] rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3">
-                    {lane.frame.arr.map((val, idx) => {
-                      const isCompare = lane.frame.compare?.includes(idx);
-                      const isSwap = lane.frame.swap?.includes(idx);
-                      const color = lane.frame.done
-                        ? 'var(--cyan)'
-                        : isSwap
-                          ? 'var(--coral)'
-                          : isCompare
-                            ? 'var(--amber)'
-                            : 'var(--accent)';
-                      return (
-                        <div
-                          key={idx}
-                          className="flex-1 rounded-t-sm transition-[height] duration-75"
-                          style={{
-                            height: `${val}%`,
-                            background: color,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </GlassCard>
-              );
-            })}
           </div>
+        </GlassCard>
+
+        {/* Right: Line-by-Line Roast & 1-Click Rewrites */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-[var(--cyan)]" />
+              <h2 className="text-xl font-bold">
+                2. Line-by-Line Audit &amp; 1-Click Rewrites ({audit.items.length})
+              </h2>
+            </div>
+          </div>
+
+          {audit.items.length === 0 ? (
+            <GlassCard className="p-8 text-center text-sm text-[var(--text-secondary)]">
+              Add at least one bullet point on the left to start the ATS &amp; Roast analysis.
+            </GlassCard>
+          ) : (
+            audit.items.map((item, idx) => {
+              const passing = item.score >= 80;
+              return (
+                <motion.div
+                  key={`${idx}-${item.original.slice(0, 16)}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  <GlassCard className="p-5">
+                    <div className="mb-2 flex items-start justify-between gap-3">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
+                        • {item.original}
+                      </p>
+                      <Badge
+                        variant="accent"
+                        className={
+                          passing
+                            ? 'shrink-0 bg-[var(--cyan-soft)] text-[var(--cyan)]'
+                            : 'shrink-0 bg-[var(--coral-soft)] text-[var(--coral)]'
+                        }
+                      >
+                        {item.score}/100
+                      </Badge>
+                    </div>
+
+                    <div className="mb-3 flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
+                      {passing ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cyan)]" />
+                      ) : (
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--amber)]" />
+                      )}
+                      <span className="text-[var(--text-secondary)]">{item.roast}</span>
+                    </div>
+
+                    {!passing && (
+                      <div className="rounded-xl border border-[var(--accent)]/35 bg-[var(--accent-soft)] p-3.5">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                            Suggested Senior Rewrite
+                          </span>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => applyRewrite(idx, item.rewrite)}
+                          >
+                            <Wand2 className="h-3 w-3" />
+                            Apply Rewrite
+                          </Button>
+                        </div>
+                        <p className="text-xs font-medium text-[var(--text-primary)]">
+                          {item.rewrite}
+                        </p>
+                      </div>
+                    )}
+                  </GlassCard>
+                </motion.div>
+              );
+            })
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
