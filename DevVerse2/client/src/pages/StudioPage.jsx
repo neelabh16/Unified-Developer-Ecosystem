@@ -32,47 +32,118 @@ const TECH_ORBS = [
   { id: 'auth', label: 'WebAuthn', short: 'Auth', color: '#f0c419', category: 'Security', prefix: 'Vault' },
 ];
 
-const SUFFIXES = ['Lab', 'Mesh', 'Studio', 'OS', 'Grid', 'Core', 'Engine', 'Pulse'];
+const PREFIX_MODS = [
+  'Hyper', 'Neon', 'Meta', 'Nova', 'Aero', 'Quantum', 'Pulse', 'Echo',
+  'Velo', 'Astra', 'Chrono', 'Omni', 'Flux', 'Zero', 'Apex', 'Orbit',
+  'Prism', 'Cipher', 'Lumen', 'Vector', 'Kineti', 'Holo', 'Strata', 'Nexus',
+];
 
-function synthesizeBuild(fusedOrbs) {
+const SUFFIXES = [
+  'Lab', 'Mesh', 'Studio', 'OS', 'Grid', 'Core', 'Engine', 'Pulse',
+  'Forge', 'Pilot', 'Radar', 'Flow', 'Deck', 'Cloud', 'Sync', 'Kit',
+];
+
+const DOMAINS = [
+  'real-time developer observability',
+  'autonomous AI code & PR review',
+  'emergency healthcare triage & routing',
+  'interactive peer-to-peer STEM tutoring',
+  'live climate & IoT sensor telemetry',
+  'zero-trust API & dependency auditing',
+  'collaborative 3D spatial whiteboarding',
+  'instant fintech fraud & anomaly detection',
+  'open-source bounty & squad matchmaking',
+  'automated accessibility & UI regression testing',
+  'procedural generative audio & live visuals',
+  'smart campus & logistics optimization',
+  'offline-first disaster response coordination',
+  'gamified engineering skill verification',
+];
+
+const AUDIENCES = [
+  'distributed engineering squads',
+  'indie founders',
+  'hackathon finalists',
+  'open-source maintainers',
+  'design engineers',
+  'university research labs',
+  'cloud & SRE teams',
+  'security analysts',
+  'creative technologists',
+  'full-stack builders',
+];
+
+const OUTCOMES = [
+  'cutting setup & onboarding time by 60%',
+  'delivering sub-40ms live multiplayer updates',
+  'turning raw telemetry into interactive 3D visuals',
+  'eliminating manual triage with automated workflows',
+  'verifying proof-of-ship metrics automatically',
+  'scaling effortlessly to 10,000+ concurrent events',
+  'catching production bottlenecks before deployment',
+  'syncing offline edits with zero merge conflicts',
+  'generating live shareable reports in one click',
+  'gamifying collaboration with instant XP rewards',
+];
+
+function seededPick(arr, seed, salt) {
+  const x = Math.abs(Math.imul(seed + 1, 2654435761) ^ Math.imul(salt + 3, 1597334677));
+  return arr[x % arr.length];
+}
+
+function synthesizeBuild(fusedOrbs, seed = 1) {
   if (fusedOrbs.length < 2) return null;
   const ids = new Set(fusedOrbs.map((o) => o.id));
   const labels = fusedOrbs.map((o) => o.label);
-  const lead = fusedOrbs[0];
-  const second = fusedOrbs[1];
-  const suffix = SUFFIXES[(lead.label.length + second.label.length + fusedOrbs.length) % SUFFIXES.length];
-  const title = `${lead.prefix}${second.short}${suffix}`.replace(/\s+/g, '');
+  const lead = fusedOrbs[seed % fusedOrbs.length];
+  const second = fusedOrbs[(seed + 1) % fusedOrbs.length];
+
+  const mod = seededPick(PREFIX_MODS, seed, lead.label.length);
+  const suffix = seededPick(SUFFIXES, seed, second.label.length + fusedOrbs.length);
+  const title = `${mod}${second.short}${suffix}`.replace(/\s+/g, '');
+
+  const domain = seededPick(DOMAINS, seed, 11);
+  const audience = seededPick(AUDIENCES, seed, 23);
+  const outcome = seededPick(OUTCOMES, seed, 37);
 
   const clauses = [];
-  if (ids.has('ai')) clauses.push('an autonomous AI copilot that reasons over live user context');
-  if (ids.has('three')) clauses.push('an interactive 3D WebGL spatial canvas');
-  if (ids.has('ws')) clauses.push('sub-50ms multiplayer cursor & state sync');
+  if (ids.has('ai')) clauses.push('an autonomous AI copilot');
+  if (ids.has('three')) clauses.push('an interactive 3D WebGL canvas');
+  if (ids.has('ws')) clauses.push('sub-50ms WebSocket state sync');
   if (ids.has('redis')) clauses.push('a high-throughput Redis event stream');
-  if (ids.has('wasm')) clauses.push('near-native Rust/WASM client-side compute');
-  if (ids.has('audio')) clauses.push('real-time procedural WebAudio soundscapes');
-  if (ids.has('auth')) clauses.push('zero-trust hardware passkey authentication');
-  if (ids.has('mongo')) clauses.push('flexible document persistence with instant analytics');
+  if (ids.has('wasm')) clauses.push('near-native Rust/WASM compute');
+  if (ids.has('audio')) clauses.push('procedural WebAudio soundscapes');
+  if (ids.has('auth')) clauses.push('hardware passkey security');
+  if (ids.has('mongo')) clauses.push('real-time document analytics');
   if (clauses.length < 2) {
-    clauses.push(`a high-craft ${lead.label} interface powered by ${second.label}`);
+    clauses.push(`a ${lead.label} interface powered by ${second.label}`);
   }
 
-  const pitch = `Combine ${labels.join(' + ')} into ${clauses.slice(0, 3).join(', paired with ')}.`;
+  const pitch = `A ${domain} platform for ${audience} combining ${clauses
+    .slice(0, 2)
+    .join(' and ')} (${labels.join(' + ')}), ${outcome}.`;
+
   const category =
     fusedOrbs.find((o) => o.category === 'AI & ML')?.category ||
     fusedOrbs.find((o) => o.category === 'Graphics')?.category ||
     lead.category ||
     'Developer Tools';
 
-  const noveltyScore = Math.min(99, 68 + fusedOrbs.length * 7 + (ids.has('three') || ids.has('wasm') || ids.has('audio') ? 8 : 3));
-  const complexity = fusedOrbs.length >= 4 ? 'Advanced' : fusedOrbs.length === 3 ? 'Intermediate' : 'Beginner';
+  const noveltyScore = Math.min(
+    99,
+    72 + fusedOrbs.length * 5 + (seed % 9) + (ids.has('three') || ids.has('wasm') || ids.has('audio') ? 6 : 2)
+  );
+  const complexity =
+    fusedOrbs.length >= 4 ? 'Advanced' : fusedOrbs.length === 3 ? 'Intermediate' : 'Beginner';
 
   const steps = [
-    `Scaffold ${lead.label} shell & configure ${second.label} core pipeline`,
-    `Connect ${fusedOrbs.map((o) => o.short).join(' ↔ ')} data flow with live telemetry`,
-    `Polish interactive states, deploy demo, and ship to DevVerse Explore`,
+    `Scaffold ${lead.label} + ${second.label} for ${domain.split(' ').slice(0, 3).join(' ')}`,
+    `Wire ${fusedOrbs.map((o) => o.short).join(' ↔ ')} pipeline tailored for ${audience}`,
+    `Benchmark for ${outcome.split(' ').slice(0, 4).join(' ')} and demo live`,
   ];
 
   return {
+    seed,
     title,
     pitch,
     category,
@@ -122,6 +193,7 @@ export default function StudioPage() {
 
   const [fusedIds, setFusedIds] = useState([]);
   const [orbCount, setOrbCount] = useState(8);
+  const [fusionSeed, setFusionSeed] = useState(1);
   const [ignitedBuild, setIgnitedBuild] = useState(null);
 
   const spawnBurst = useCallback((x, y, color, count = 16) => {
@@ -397,35 +469,44 @@ export default function StudioPage() {
     [fusedIds]
   );
 
-  const liveBuild = useMemo(() => synthesizeBuild(fusedOrbs), [fusedOrbs]);
+  const liveBuild = useMemo(
+    () => synthesizeBuild(fusedOrbs, fusionSeed),
+    [fusedOrbs, fusionSeed]
+  );
 
   const handleSurpriseFuse = () => {
     const bodies = bodiesRef.current;
     bodies.forEach((b) => {
       b.fused = false;
     });
-    const shuffled = [...bodies].sort(() => Math.random() - 0.5).slice(0, 3);
+    const pickCount = 2 + Math.floor(Math.random() * 3); // 2, 3, or 4 orbs
+    const shuffled = [...bodies].sort(() => Math.random() - 0.5).slice(0, pickCount);
     shuffled.forEach((b, idx) => {
-      const a = (idx / 3) * Math.PI * 2;
+      const a = (idx / pickCount) * Math.PI * 2;
       b.x = REACTOR_X + Math.cos(a) * 40;
       b.y = REACTOR_Y + Math.sin(a) * 40;
       b.fused = true;
       spawnBurst(b.x, b.y, b.color, 20);
     });
     syncFusedList();
-    const nextBuild = synthesizeBuild(shuffled);
+    const nextSeed = fusionSeed + Math.floor(1 + Math.random() * 97);
+    setFusionSeed(nextSeed);
+    const nextBuild = synthesizeBuild(shuffled, nextSeed);
     setIgnitedBuild(nextBuild);
-    showToast('3 random technologies fused into a new build!', 'success');
+    showToast(`Fused ${pickCount} orbs into ${nextBuild.title}!`, 'success');
   };
 
   const handleIgniteFusion = () => {
-    if (!liveBuild) {
+    if (fusedOrbs.length < 2) {
       showToast('Drop at least 2 tech orbs into the center Reactor first!', 'error');
       return;
     }
+    const nextSeed = fusionSeed + Math.floor(1 + Math.random() * 53);
+    setFusionSeed(nextSeed);
+    const nextBuild = synthesizeBuild(fusedOrbs, nextSeed);
     spawnBurst(REACTOR_X, REACTOR_Y, '#4fe3c1', 36);
-    setIgnitedBuild(liveBuild);
-    showToast(`Fused ${liveBuild.title}!`, 'success');
+    setIgnitedBuild(nextBuild);
+    showToast(`Synthesized new idea: ${nextBuild.title}!`, 'success');
   };
 
   const handleAddOrb = useCallback(
@@ -644,6 +725,16 @@ export default function StudioPage() {
 
           {displayedBuild && (
             <div className="mt-5 space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={handleIgniteFusion}
+              >
+                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Remix Another Idea (Infinite)
+              </Button>
               <div className="flex gap-2">
                 <Link to="/squads" className="btn btn-primary btn-sm flex-1">
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
