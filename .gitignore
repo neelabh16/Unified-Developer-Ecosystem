@@ -26,6 +26,9 @@ Desktop.ini
 # Testing & Coverage
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
+blob-report/
 
 # Logs & Runtime
 *.log
@@ -37,9 +40,11 @@ logs/
 # Build & Cache
 dist/
 build/
+.vite/
 .cache/
 .parcel-cache/
 .eslintcache
+*.tsbuildinfo
 
 # User Uploads (keep directory structure)
 uploads/*
@@ -47,8 +52,10 @@ uploads/*
 DevVerse2/server/uploads/*
 !DevVerse2/server/uploads/.gitkeep
 
-# Postman internal metadata
+# Postman internal metadata & local collections
 .postman/
+DevVerse2/postman/
+DevVerse2/server/DevVerse Backend REST API Collection (v1)/
 
 # Temporary / Scratch
 tmp/
