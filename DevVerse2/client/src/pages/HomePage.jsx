@@ -21,6 +21,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { heroRobotDark, heroRobotLight } from '../utils/assets';
 import { formatCount, resolveProjectArt, timeAgo } from '../utils/formatters';
+import { resolveHackathonStatus } from '../hooks/useCountdown';
 
 const TERMINAL_COMMANDS = [
   'devverse init --builder',
@@ -108,7 +109,11 @@ export default function HomePage() {
     })
     .slice(0, 4);
 
-  const featuredHackathons = extractArray(hackathonsQuery.data, 'hackathons').slice(0, 3);
+  const allHackathons = extractArray(hackathonsQuery.data, 'hackathons');
+  const liveHackathons = allHackathons.filter(
+    (h) => resolveHackathonStatus(h).toLowerCase() === 'live'
+  );
+  const featuredHackathons = (liveHackathons.length > 0 ? liveHackathons : allHackathons).slice(0, 3);
   const activityFeed = extractArray(feedQuery.data, 'feed').slice(0, 12);
 
   const categories = Array.from(
@@ -214,7 +219,7 @@ export default function HomePage() {
           </div>
           <div className="stat-cell">
             <div className="stat-num">
-              <AnimatedCounter value={featuredHackathons.length || 4} />
+              <AnimatedCounter value={liveHackathons.length || featuredHackathons.length || 4} />
             </div>
             <div className="stat-label">Live Hackathons</div>
           </div>

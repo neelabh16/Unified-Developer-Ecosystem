@@ -6,6 +6,7 @@ import EmptyState from '../components/common/EmptyState';
 import HackathonCard from '../components/hackathons/HackathonCard';
 import { ParallaxLayer, RevealSection } from '../components/common/MotionPrimitives';
 import { hackathonsApi } from '../api/hackathons.api';
+import { resolveHackathonStatus } from '../hooks/useCountdown';
 
 const FILTERS = ['All', 'Live', 'Upcoming', 'Ended'];
 
@@ -28,11 +29,7 @@ export default function HackathonsPage() {
   const hackathons = useMemo(() => extractHackathons(data), [data]);
 
   const resolveStatus = useCallback(
-    (h) => {
-      if (h?.status) return h.status;
-      if (h?.end && new Date(h.end).getTime() < nowTs) return 'Ended';
-      return 'Live';
-    },
+    (h) => resolveHackathonStatus(h, nowTs),
     [nowTs]
   );
 

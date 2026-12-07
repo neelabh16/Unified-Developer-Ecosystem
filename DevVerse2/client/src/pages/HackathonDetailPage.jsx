@@ -8,7 +8,7 @@ import Skeleton from '../components/common/Skeleton';
 import { hackathonsApi } from '../api/hackathons.api';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
-import { useCountdown } from '../hooks/useCountdown';
+import { resolveHackathonStatus, useCountdown } from '../hooks/useCountdown';
 import { AVATAR_FALLBACK_SVG, getAvatarUrl } from '../utils/avatar';
 import { invalidateGamification } from '../utils/gamification';
 import { TECH_GRADIENTS } from '../utils/formatters';
@@ -111,7 +111,7 @@ export default function HackathonDetailPage() {
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg)]/90 via-[var(--bg)]/40 to-transparent" />
           <div className="relative z-10 w-full">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <Badge variant="accent">{hackathon.status || 'Live'}</Badge>
+              <Badge variant="accent">{resolveHackathonStatus(hackathon)}</Badge>
               {Array.isArray(hackathon.tags) &&
                 hackathon.tags.map((t) => <Badge key={t}>#{t}</Badge>)}
             </div>

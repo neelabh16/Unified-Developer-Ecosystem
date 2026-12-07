@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Calendar, Trophy, Users } from 'lucide-react';
 import Badge from '../common/Badge';
 import { TiltCard } from '../common/MotionPrimitives';
-import { useCountdown } from '../../hooks/useCountdown';
+import { resolveHackathonStatus, useCountdown } from '../../hooks/useCountdown';
 
 export default function HackathonCard({ hackathon, index = 0 }) {
   const id = hackathon?.legacyId || hackathon?.slug || hackathon?.id || hackathon?._id;
@@ -11,7 +11,7 @@ export default function HackathonCard({ hackathon, index = 0 }) {
 
   if (!hackathon) return null;
 
-  const status = hackathon.status || (countdown.isLive ? 'Live' : 'Upcoming');
+  const status = resolveHackathonStatus(hackathon);
   const prize = hackathon.prize || hackathon.prizePool || 'Swag & Glory';
   const participants =
     hackathon.participantsCount ?? hackathon.participants?.length ?? hackathon.registrationsCount ?? 0;
