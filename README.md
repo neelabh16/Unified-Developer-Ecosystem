@@ -141,7 +141,21 @@ Modern developers are forced to fragment their online journey across multiple is
 
 ```text
 Unified-Developer-Ecosystem/
-├── DevVerse2/                         # Main Production MERN Application
+├── CE1/                               # Continuous Evaluation 1 (HTML, CSS, JavaScript)
+├── CE2/                               # Continuous Evaluation 2 (HTML, CSS, JS + Node.js & MongoDB MVC Backend)
+│   ├── public/                        # HTML, CSS, JavaScript static frontend
+│   ├── src/
+│   │   ├── config/                    # Database connection & env validation
+│   │   ├── controllers/               # Auth, Projects, Hackathons, Squads, Codex, GitHub, Uploads
+│   │   ├── middleware/                # JWT protect, CSRF guard, Helmet CSP, Error handler
+│   │   ├── models/                    # Mongoose MVC models (User, Project, Hackathon, Squad, Codex, Activity)
+│   │   ├── routes/                    # Modular Express API v1 routers
+│   │   ├── utils/                     # AppError, responses, seeder, lookup helpers
+│   │   ├── app.js                     # Express server serving CE2/public
+│   │   └── server.js                  # HTTP entry point
+│   ├── tests/                         # 10 Jest test suites (54 automated tests)
+│   └── package.json                   # Backend dependencies and scripts
+├── FE/                                # Final Evaluation (Complete React + Node.js + MongoDB Stack)
 │   ├── client/                        # React 18 + Vite + Tailwind CSS SPA
 │   │   ├── src/
 │   │   │   ├── api/                   # Axios client & domain API modules
@@ -150,7 +164,7 @@ Unified-Developer-Ecosystem/
 │   │   │   ├── context/               # AuthContext, ThemeContext, ToastContext
 │   │   │   ├── layouts/               # MainLayout (Dock, HUD, 3D field, CommandPalette, Terminal)
 │   │   │   ├── pages/                 # Routed pages (Home, Explore, Project, Hackathons, Squads, Studio, Codex, etc.)
-│   │   │   ├── tests/                 # 12 Vitest test suites (49 automated tests)
+│   │   │   ├── tests/                 # 12 Vitest test suites (50 automated tests)
 │   │   │   ├── utils/                 # Validation, formatting, gamification, asset helpers
 │   │   │   ├── App.jsx                # Root router & providers
 │   │   │   └── main.jsx               # Vite entry point
@@ -158,21 +172,10 @@ Unified-Developer-Ecosystem/
 │   │   ├── package.json               # Frontend dependencies and scripts
 │   │   ├── tailwind.config.js         # Custom theme tokens & animations
 │   │   └── vite.config.js             # Vite build & /api proxy configuration
-│   ├── server/                        # Node.js & Express REST Backend
-│   │   ├── src/
-│   │   │   ├── config/                # Database connection & env validation
-│   │   │   ├── controllers/           # Auth, Projects, Hackathons, Squads, Codex, GitHub, Uploads
-│   │   │   ├── middleware/            # JWT protect, CSRF guard, Helmet CSP, Error handler
-│   │   │   ├── models/                # User, Project, Hackathon, Squad, Codex, Activity
-│   │   │   ├── routes/                # Modular Express routers
-│   │   │   ├── app.js                 # Express server & client/dist SPA fallback
-│   │   │   └── server.js              # HTTP entry point
-│   │   ├── tests/                     # 10 Jest test suites (54 automated tests)
-│   │   ├── seed/                      # MongoDB Atlas seed scripts
-│   │   └── package.json               # Backend dependencies and scripts
-│   └── e2e/                           # Playwright End-to-End Test Suite
-│       ├── tests/                     # Tier 1–4 integration, boundary & security specs
-│       └── playwright.config.js       # Playwright runner configuration
+│   ├── server/                        # Express + MongoDB MVC API & FE/client/dist SPA server
+│   ├── e2e/                           # Playwright End-to-End Test Suite
+│   └── ...
+├── .gitignore
 └── README.md                          # Repository documentation
 ```
 
@@ -191,9 +194,9 @@ git clone https://github.com/neelabh16/Unified-Developer-Ecosystem.git
 cd Unified-Developer-Ecosystem
 ```
 
-### 3. Backend Setup
+### 3. Backend Setup (`FE/server` or `CE2`)
 ```bash
-cd DevVerse2/server
+cd FE/server
 
 # Install backend dependencies
 npm install
@@ -227,10 +230,10 @@ npm run dev
 ```
 The backend API boots at `http://localhost:5000`.
 
-### 4. Frontend Setup (React + Vite)
+### 4. Frontend Setup (`FE/client` — React + Vite)
 In a separate terminal:
 ```bash
-cd DevVerse2/client
+cd FE/client
 
 # Install frontend dependencies
 npm install
@@ -240,7 +243,7 @@ npm run dev
 ```
 Open **`http://localhost:5173/`** in your browser.
 
-For production builds, run `npm run build` inside `DevVerse2/client`; Express automatically serves `DevVerse2/client/dist` with SPA fallback.
+For production builds, run `npm run build` inside `FE/client`; Express (`FE/server`) automatically serves `FE/client/dist` with SPA fallback.
 
 ---
 
@@ -248,14 +251,14 @@ For production builds, run `npm run build` inside `DevVerse2/client`; Express au
 
 ### Backend Tests (Jest + Supertest)
 ```bash
-cd DevVerse2/server
+cd CE2
 npm test
 ```
 * **10 passed suites / 54 passed tests** covering `auth`, `security`, `projects`, `hackathons`, `squads`, `communities`, `codex`, `bookmarks_activity`, `uploads_security`, and `health`.
 
 ### Frontend Tests (Vitest + Testing Library)
 ```bash
-cd DevVerse2/client
+cd FE/client
 npm run lint
 npm test
 npm run build

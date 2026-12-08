@@ -49,13 +49,14 @@ build/
 # User Uploads (keep directory structure)
 uploads/*
 !uploads/.gitkeep
-DevVerse2/server/uploads/*
-!DevVerse2/server/uploads/.gitkeep
+CE2/uploads/*
+!CE2/uploads/.gitkeep
+FE/server/uploads/*
+!FE/server/uploads/.gitkeep
 
 # Postman internal metadata & local collections
 .postman/
-DevVerse2/postman/
-DevVerse2/server/DevVerse Backend REST API Collection (v1)/
+postman/
 
 # Temporary / Scratch
 tmp/
